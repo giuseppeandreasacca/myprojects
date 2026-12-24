@@ -53,5 +53,9 @@ CUORE.vie = (() => {
     for (const w of W6) { for (const x of [w + 1, w + 5]) A.add(num(liv, x % 6)); for (const l of [liv - 1, liv + 1]) if (l >= 0 && l < 3) A.add(num(l, w)); } for (const p of P) A.delete(p); return { s, alto, lato, liv, P: [...P], A: [...A] }; }
   // criteri di origine epicardica misurabili sulla forma: q in I, nessuna q nelle inferiori, massima deflessione tardiva
   function epi(W, d) { const q = v => { let i = 0; while (i < v.length && Math.abs(v[i]) < .5) i++; return i < v.length && v[i] < 0; }, picco = v => { let k = 0; for (let i = 1; i < v.length; i++) if (Math.abs(v[i]) > Math.abs(v[k])) k = i; return k * DT; }, V = ['V1', 'V2', 'V3', 'V4', 'V5', 'V6'].filter(l => W[l]); return { qI: q(W.I), qInf: ['II', 'III', 'aVF'].some(l => q(W[l])), mdi: Math.min(...V.map(l => picco(W[l]))) / d }; }
-  return { L12, DT, Q4, completa, inizio, wpw, tv, epi };
+  // zone accanto lungo i due anuli; il setto unisce le due posterosettali
+  const VIC = { DAS: ['DAL', 'DPS'], DPS: ['DAS', 'DPL', 'SPS'], DPL: ['DPS', 'DAL'], DAL: ['DPL', 'DAS'], SAL: ['SPL'], SPL: ['SAL', 'SPS'], SPS: ['SPL', 'DPS'] };
+  // quota di pazienti in cui l'ECG indicava la zona giusta, una accanto, o altrove: [esatta, accanto, altrove]
+  const QUOTE = { wpw: [45, 27, 28], tv: [39, 36, 25] };
+  return { VIC, QUOTE, L12, DT, Q4, completa, inizio, wpw, tv, epi };
 })();
