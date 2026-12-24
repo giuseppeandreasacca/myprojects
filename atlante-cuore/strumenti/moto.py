@@ -152,19 +152,23 @@ for k in CAM[:4]:
     for d in (3,4.5,6):
         i=np.clip(np.round((v+N*d-lo)/h).astype(int),0,n-1);q+=out[tuple(i.T)]
     G=trimesh.Trimesh(v,t_,process=False).edges_unique;x=1-q/3
-    for _ in range(4):
+    for _ in range(12):
         s=x.copy();c=np.ones(len(v));np.add.at(s,G[:,0],x[G[:,1]]);np.add.at(s,G[:,1],x[G[:,0]]);np.add.at(c,G[:,0],1);np.add.at(c,G[:,1],1);x=s/c
     FL[k]=b((x*255).round().astype(np.uint8));print(k,'interno %.2f'%(x>.5).mean())
 # cavità: serve a distinguere l'endocardio dalle facce di contatto fra pareti
 dP=dist(gA|gV|gS);cav=np.zeros(n,bool);l_,_=nd.label((dP>1.0)&~nd.binary_dilation(out,iterations=3)&~nd.binary_dilation(blk,iterations=2))
 for p in CV: cav|=l_==l_[tuple(np.round((np.array(p)-lo)/h).astype(int))]
 assert cav.sum()*h**3<3e5,'cavità aperte verso l\'esterno'
-dK=dist(cav);dB=dist(blk);EN={}
+cvs=nd.gaussian_filter((dist(cav)<2.6).astype(float),1.6);lms=nd.gaussian_filter((dist(blk)<3.5).astype(float),1.6);EN={} # campi lisci: il bordo degli strati non segue i triangoli
+def liscia_mesh(x,v,f,m):
+    e=trimesh.Trimesh(v,f,process=False).edges_unique;w=1/(np.linalg.norm(v[e[:,0]]-v[e[:,1]],axis=1)+.3);k_=.4
+    for _ in range(m):
+        s=np.zeros(len(v));c=np.full(len(v),1e-9);np.add.at(s,e[:,0],x[e[:,1]]*w);np.add.at(s,e[:,1],x[e[:,0]]*w);np.add.at(c,e[:,0],w);np.add.at(c,e[:,1],w);x=x*(1-k_)+k_*s/c
+    return x
 for k in CAM:
-    v,t_=P[k];N=np.array(trimesh.Trimesh(v,t_,process=False).vertex_normals);i=tuple(np.clip(np.round((v+N*1.5-lo)/h).astype(int),0,n-1).T);x=(dK[i]<2.2)|((dB[i]<3.5)&(np.frombuffer(base64.b64decode(FL[k]),np.uint8)>127) if k in FL else False);G=trimesh.Trimesh(v,t_,process=False).edges_unique;x=x*1.
-    for _ in range(6): # bordo regolare
-        s=x.copy();c=np.ones(len(v));np.add.at(s,G[:,0],x[G[:,1]]);np.add.at(s,G[:,1],x[G[:,0]]);np.add.at(c,G[:,0],1);np.add.at(c,G[:,1],1);x=s/c
-    x=x>.5;EN[k]=b(x.astype(np.uint8));print(k,'endocardio %.2f'%x.mean())
+    v,t_=P[k];N=np.array(trimesh.Trimesh(v,t_,process=False).vertex_normals);x=nd.map_coordinates(cvs,((v+N*1.6-lo)/h).T,order=1,mode='nearest')
+    if k in FL: x=np.maximum(x,(nd.map_coordinates(lms,((v+N*1.6-lo)/h).T,order=1)*(np.frombuffer(base64.b64decode(FL[k]),np.uint8)/255)))
+    x=liscia_mesh(x,v,t_,14);x=np.clip((x-.5)*2.2+.5,0,1);EN[k]=b((x*255).round().astype(np.uint8));print(k,'endocardio %.2f'%(x>.5).mean())
 print('cavità mL',cav.sum()/1000)
 VE={}
 for k in CAM[:4]:

@@ -26,7 +26,7 @@ const gradT = (k, s0, s1) => { const M = 1024, c = document.createElement('canva
   for (let y = 0; y < M; y++) { const u = w(y - 1) * M, v = w(y + 1) * M, o = y * M; for (let i = 0; i < M; i++) { const l = w(i - 1), r = w(i + 1), q = (o + i) * 4; for (let ch = 0; ch < 2; ch++) { const e = (a, b) => d[(a + b) * 4 + ch], sc = (ch ? s1 : s0) * M / 8; G[q + ch * 2] = hf(((e(o, r) - e(o, l)) * 2 + e(u, r) - e(u, l) + e(v, r) - e(v, l)) * sc); G[q + ch * 2 + 1] = hf(((e(v, i) - e(u, i)) * 2 + e(v, l) - e(u, l) + e(v, r) - e(u, r)) * sc); } } }
   return rep(new T3.DataTexture(G, M, M, T3.RGBAFormat, T3.HalfFloatType)); };
 const MAP = { tE: { value: colT('E') }, tF: { value: colT('F') }, tD: { value: colT('D') }, tW: { value: colT('W') }, g1: { value: gradT('H1', CUORE.tex.s[0], CUORE.tex.s[1]) }, g2: { value: gradT('H2', CUORE.tex.s[2], CUORE.tex.s[3]) } }; delete CUORE.tex;
-const U = { uTx: { value: TX[0] }, uTg: { value: TX[1] }, uVs: { value: 0 }, uAs: { value: 0 }, uReal: { value: 1 }, uGlow: { value: 1 }, uSep: { value: 0 }, uEpi: { value: 1 }, ...MAP, uPl: { value: new T3.Vector4(0, 0, -1, 0) }, uVP: { value: new T3.Matrix4() } };
+const U = { uTx: { value: TX[0] }, uTg: { value: TX[1] }, uVs: { value: 0 }, uAs: { value: 0 }, uReal: { value: 1 }, uGlow: { value: 1 }, uSep: { value: 0 }, uEpi: { value: 1 }, uEndo: { value: 1 }, ...MAP, uPl: { value: new T3.Vector4(0, 0, -1, 0) }, uVP: { value: new T3.Matrix4() } };
 
 // ---- luci: sala buia con pannelli diffusi, per i riflessi bagnati
 const room = new T3.Scene(), box = (x, y, z, w, h, i, c = 0xffffff) => { const m = new T3.Mesh(new T3.PlaneGeometry(w, h), new T3.MeshBasicMaterial({ color: new T3.Color(c).multiplyScalar(i), side: 2 })); m.position.set(x, y, z); m.lookAt(0, 0, 0); room.add(m); };
@@ -59,7 +59,7 @@ void triG(vec3 p,vec3 n,float k,out vec3 A,out vec3 B){vec3 w=pow(abs(n),vec3(4.
 vec3 str(vec3 p){const vec3 D=vec3(${D});return p-D*dot(p,D)*.6;}
 float fib(vec3 p,float ang,float kx,float ky){vec3 q=p-vec3(${B});float h=dot(q,vec3(${D}));vec3 e=q-h*vec3(${D});vec3 ux=normalize(cross(vec3(${D}),vec3(0.,1.,0.))),uy=cross(vec3(${D}),ux);float t=atan(dot(e,uy),dot(e,ux))/6.28318;vec2 a=vec2(t*kx+h*ang,h*ky-t*2.);vec2 b=vec2(fract(t+.5)*kx+h*ang,h*ky-fract(t+.5)*2.);vec2 dx=dFdx(a),dy=dFdy(a),ex=dFdx(b),ey=dFdy(b);if(dot(ex,ex)<dot(dx,dx))dx=ex;if(dot(ey,ey)<dot(dy,dy))dy=ey;return textureGrad(uTx,a,dx*1.7,dy*1.7).a;}
 #define K .0182
-uniform float uEpi;uniform sampler2D tE,tF,tD,tW,g1,g2;varying float vF;
+uniform float uEpi,uEndo;uniform sampler2D tE,tF,tD,tW,g1,g2;varying float vF;
 vec3 wei(vec3 n){vec3 w=pow(abs(n),vec3(5.));return w/(w.x+w.y+w.z);}
 vec3 triT(sampler2D s,vec3 p,vec3 w,float k){p*=k;return texture2D(s,p.zy).rgb*w.x+texture2D(s,p.xz+.37).rgb*w.y+texture2D(s,p.xy+.71).rgb*w.z;}
 vec3 triH(sampler2D s,vec3 p,vec3 w,float k,float ch){p*=k;vec4 a=texture2D(s,p.zy)*w.x,b=texture2D(s,p.xz+.37)*w.y,c=texture2D(s,p.xy+.71)*w.z;vec2 A=ch<.5?a.xy:a.zw,B=ch<.5?b.xy:b.zw,Q=ch<.5?c.xy:c.zw;return k*(vec3(0.,A.y,A.x)+vec3(B.x,0.,B.y)+vec3(Q.x,Q.y,0.));}
@@ -83,13 +83,15 @@ float pc=uPect>.5?texture2D(uTx,vec2(vP.z*.0016,vP.y*.0052+vP.x*.0018)).a:.5;en*
 `col=triT(tF,vP,wn,K)*(.78+.42*t1.r);gg=triH(g1,vP,wn,K,1.)*.2;ro=.38+.14*t1.r;`,
 `${FIBRE}col=mix(mu*1.3,triT(tD,vP,wn,K),.45);gg=gm*.12;ro=.36;`,
 `col=mix(triT(tW,vP,wn,K)*vec3(.9,.62,.58),triT(tD,vP,wn,K),.45);gg=triH(g2,vP,wn,K,1.)*.075;ro=.38;`];
-const NUDO = tr => `${FIBRE}float ep=1.-smoothstep(.35,.6,vI);vec3 sp=str(vP);vec4 t4=tri(sp,n0,.0095);vec3 ga,gb;triG(sp,n0,.0095,ga,gb);col=mu*vec3(1.06,.86,.82)*(.62+.5*t1.r)*mix(.62+.5*t4.g,1.,ep);gg=gm*.2+str(gb)*${tr}*(1.-ep);ro=.5+.12*t1.r;ep*=uEpi;col=mix(col,mu*(.62+.5*t1.r),ep);gg=mix(gg,gm*.12,ep);${VELO}`;
-LOOK[11] = LOOK[0]; LOOK[12] = LOOK[1]; LOOK[0] = NUDO('1.35'); LOOK[1] = NUDO('.5');
+const NUDO = tr => `${FIBRE}float ep=1.-smoothstep(.35,.6,vI);vec3 sp=str(vP);vec4 t4=tri(sp,n0,.0095);vec3 ga,gb;triG(sp,n0,.0095,ga,gb);col=mu*vec3(1.06,.86,.82)*(.62+.5*t1.r)*mix(.62+.5*t4.g,1.,ep);gg=gm*.2+str(gb)*${tr}*(1.-ep);ro=.5+.12*t1.r;`;
+// il muscolo visibile accanto al bordo di uno strato prende l'aspetto dello strato stesso, così la giunzione non si vede
+const FUSO = (tr, fin) => `float qz=mix(uEndo,uEpi,1.-smoothstep(.35,.6,vI));vec3 cB=vec3(0.),gB=vec3(0.);float rB=.5;if(qz<.99){${NUDO(tr)}cB=col;gB=gg;rB=ro;}if(qz>.01){${fin}}else{col=cB;gg=gB;ro=rB;}`;
+LOOK[11] = LOOK[0]; LOOK[12] = LOOK[1]; LOOK[0] = FUSO('1.35', LOOK[11]); LOOK[1] = FUSO('.5', LOOK[12]);
 const CAP = [`triT(tE,X,wei(uPl.xyz),K)*C3(.72,.6,.58)*(.75+.5*c1.r)`, `triT(tE,X,wei(uPl.xyz),K)*C3(.9,.78,.74)*(.8+.4*c1.r)`, `C3(.90,.76,.66)`, `C3(.86,.72,.68)`, `C3(.6,.42,.5)`, `C3(.8,.5,.42)`, `C3(.45,.3,.45)`, `C3(.93,.82,.70)`, `triT(tF,X,wei(uPl.xyz),K)*1.05`, `triT(tE,X,wei(uPl.xyz),K)*1.3`, `C3(.78,.52,.48)`, `mix(C3(.90,.74,.42),C3(.95,.84,.78),vI)`, `mix(C3(.90,.74,.42),C3(.95,.84,.78),vI)`], THICK = [0, 1, 3, 7, 8, 9, 10, 11, 12];
 function tissue(m, k, o) { // o: r0,r1 finestra LAT se il tessuto si attiva; pect; cut
   const cap = () => m.userData.cut && THICK.includes(k); m.customProgramCacheKey = () => 'tes' + k + (o.wave ? 'w' : '') + (cap() ? 'c' : '') + (o.solid ? 's' : '');
   m.onBeforeCompile = s => { vert(s, `${o.wave ? 'attribute float aT;varying float vT;' : ''}attribute float aI,aF;varying vec3 vP,vN0,vW;varying float vI,vF;\n`, o.sep); s.vertexShader = s.vertexShader.replace('MOREV', `vP=position;vN0=normal;vI=aI;vF=aF;vW=(modelMatrix*vec4(transformed,1.)).xyz;${o.wave ? 'vT=aT;' : ''}`);
-    Object.assign(s.uniforms, U, o.u, { uR: { value: new T3.Vector2(o.r0 || 0, o.r1 || 1) }, uPect: { value: o.pect ? 1 : 0 } });
+    Object.assign(s.uniforms, U, o.u, { uR: o.uR || { value: new T3.Vector2(0, 1) }, uPect: { value: o.pect ? 1 : 0 } });
     let f = `uniform float uT,uLat,uRun,uAll,uPect;uniform vec2 uR;${o.wave ? 'varying float vT;' : ''}\n` + FR + LATF + s.fragmentShader;
     f = f.replace('#include <color_fragment>', `vec3 gg=vec3(0.);float hh=0.,ro=.5;bool cap=false;vec3 X=vW;
 if(uReal>.5){vec3 n0=normalize(vN0),wn=wei(n0),col=vec3(1.);vec4 t1=tri(vP,n0,.013),t2=tri(vP,n0,.021);${LOOK[k]}
@@ -100,7 +102,7 @@ ${o.wave ? 'if(uLat>.5){float seen=max(uAll,step(vT,uT));diffuseColor.rgb=mix(ve
       .replace('#include <normal_fragment_maps>', `if(cap)normal=normalize((viewMatrix*vec4(-uPl.xyz,0.)).xyz);if(uReal>.5){vec3 gv=mat3(viewMatrix)*gg*(uLat>.5?.4:1.);normal=normalize(normal-(gv-dot(gv,normal)*normal));normal=bump(normal,cap?(viewMatrix*vec4(X,1.)).xyz:-vViewPosition,hh);}`)
       .replace('#include <clearcoat_normal_fragment_maps>', 'clearcoatNormal=normalize(mix(cap?normal:geometryNormal,normal,.75));')
       .replace('#include <emissivemap_fragment>', `float ndv=abs(dot(normal,normalize(vViewPosition)));if(uReal>.5){totalEmissiveRadiance*=pow(1.-ndv,2.)*(uLat>.5?0.:1.6);totalEmissiveRadiance+=diffuseColor.rgb*vec3(.16,.03,.02)*(1.-ndv);}
-${o.wave ? 'if(uRun>.5&&uGlow>.01){float d=uT-vT;float g=d<0.?exp(-d*d/20.):exp(-d*d/260.);totalEmissiveRadiance+=vec3(1.,.42,.08)*g*uGlow*(uLat>.5?.2:.5);}' : ''}`)
+${o.wave ? 'if(uRun>.5&&uGlow>.01){float d=uT-vT;float g=d<0.?exp(-d*d/20.):exp(-d*d/(260.*max(1.,uGlow)));totalEmissiveRadiance+=vec3(1.,.42,.08)*g*uGlow*(uLat>.5?.2:.5);}' : ''}`)
       .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nif(uReal>.5)if(cap){material.diffuseColor*=C3(.86,.70,.65);material.specularColor*=.12;material.specularF90=.1;}material.clearcoat*=cap?.08:mix(1.,.4,smoothstep(.3,.7,vI));')
       .replace('#include <output_fragment>', `if(uReal>.5&&opacity<.98)diffuseColor.a=clamp(opacity*(.4+1.9*pow(1.-ndv,1.6)),0.,.96);\n#include <output_fragment>\n${cap() ? 'if(cap&&opacity>=.98)gl_FragColor.a=.9;gl_FragDepth=gl_FragCoord.z;if(cap){vec4 q=uVP*vec4(vW-normalize(vW-cameraPosition)*' + ({ 0: '3.5', 1: '1.4', 9: '1.' }[k] || '0.') + ',1.);gl_FragDepth=q.z/q.w*.5+.5;}' : ''}`);
     s.fragmentShader = f; }; return m; }
@@ -124,5 +126,8 @@ function render(scene, cam) { U.uVP.value.multiplyMatrices(cam.projectionMatrix,
 // ---- ciclo meccanico (ms dal nodo del seno; V = inizio QRS)
 function cycle(t, V) { U.uAs.value = ss(45, 125, t) * (1 - ss(150, 250, t)); U.uVs.value = ss(V + 25, V + 255, t) * (1 - ss(V + 300, V + 470, t));
   const av = t < V + 28 ? .45 + .4 * ss(50, 110, t) - .45 * ss(130, V + 28, t) : t < V + 360 ? .4 - 1.4 * ss(V + 28, V + 70, t) : -1 + 1.9 * ss(V + 360, V + 430, t) - .45 * ss(V + 480, V + 570, t); return [av, -1 + 2 * ss(V + 72, V + 120, t) - 2 * ss(V + 290, V + 345, t)]; }
-return { U, env, tissue, follow, beatJS, render, size, cycle, LATF };
+// stesso ciclo per ritmi qualsiasi: ta, tv = ms dall'ultima attivazione atriale e ventricolare; k comprime la sistole alle frequenze alte
+function ciclo(ta, tv, k, fa, fv, t) { const q = tv / k; U.uAs.value = fa ? .16 + .07 * Math.sin(t * .045) + .05 * Math.sin(t * .071) : ss(45, 125, ta) * (1 - ss(150, 250, ta)); U.uVs.value = fv ? .22 + .06 * Math.sin(t * .04) + .05 * Math.sin(t * .063) : ss(25, 255, q) * (1 - ss(300, 470, q)) * (.45 + .55 * k);
+  if (fv) return [-.35 + .1 * Math.sin(t * .04), -1]; const kick = fa ? 0 : .4 * ss(50, 110, ta) * (1 - ss(130, 170, ta)), av = q < 360 ? .45 - 1.45 * ss(28, 70, q) + (q < 28 ? kick : 0) : -1 + 1.9 * ss(360, 430, q) - .45 * ss(480, 570, q) + kick; return [Math.min(1, av), -1 + 2 * ss(72, 120, q) - 2 * ss(290, 345, q)]; }
+return { MOVE, ciclo, U, env, tissue, follow, beatJS, render, size, cycle, LATF };
 };
