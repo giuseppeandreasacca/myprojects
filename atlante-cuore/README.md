@@ -4,6 +4,7 @@ Atlante 3D interattivo per elettrofisiologia. Aprire `index.html` nel browser: f
 
 - `contenuti.js`: testi delle schede e fonti. È il file da modificare per aggiungere o correggere contenuti.
 - `origini.js`: 23 sedi di origine dei BEV, con ECG schematico e fonti. `interno.js`: vista dall'interno, con la camera aperta a libro.
+- `bev.js`: stima dell'origine di un BEV dall'ECG (misure, foto o CSV), tutta nel dispositivo.
 - `app.js`: visore, scene pronte, battito.
 - `dati-*.js`: geometria e tempi, generati da `strumenti/`.
 - `tessuti.js`: aspetto realistico (texture procedurali, luci, occlusione) e contrazione.
@@ -28,3 +29,11 @@ Strati della parete: il modello ha una parete unica. Endocardio ed epicardio son
 - `strumenti/verifica-ecg.js` controlla le 12 derivazioni simulate contro i criteri degli studi elencati in `contenuti.js`.
 - `strumenti/condotto.py` ricostruisce il sistema di conduzione come un unico albero (parte dai percorsi estratti con `strumenti/estrai.js`).
 - `dati-carto.js` è facoltativo, privato ed escluso da git. Se manca, l'app funziona lo stesso e permette di aprirlo dal pannello Aritmie, senza inviarlo.
+
+## Origine del BEV dall'ECG
+Regressione logistica calibrata, addestrata su 332 dei 334 pazienti di Zheng et al. 2020 ([10.1038/s41597-020-0440-8](https://doi.org/10.1038/s41597-020-0440-8), dati su figshare, raccolta 4668086), con origine nell'efflusso confermata dall'ablazione. Due tracciati sono esclusi perché il BEV non era riconoscibile. Qui ci sono solo coefficienti e mediane, non i tracciati: la pagina dei file non indica una licenza, quindi non vanno ridistribuiti.
+
+- Destro contro sinistro, convalida incrociata per paziente: AUC 0,95 (IC 95% 0,92–0,97), sensibilità per il sinistro 74% e specificità 96% con soglia 50%.
+- Sotto-sede: AUC 0,63 a destra, non distinguibile a sinistra. Le percentuali seguono soprattutto le frequenze dello studio.
+- Fuori dall'efflusso il modello non dà probabilità: l'app confronta l'ECG con i criteri pubblicati in `origini.js`.
+- Lettura da foto provata solo su immagini simulate. Nessuna convalida su altri centri.
