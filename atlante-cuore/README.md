@@ -3,6 +3,7 @@
 Atlante 3D interattivo per elettrofisiologia. Aprire `index.html` nel browser: funziona anche senza rete (i font tornano a quelli di sistema).
 
 - `contenuti.js`: testi delle schede e fonti. È il file da modificare per aggiungere o correggere contenuti.
+- `origini.js`: 23 sedi di origine dei BEV, con ECG schematico e fonti. `interno.js`: vista dall'interno, con la camera aperta a libro.
 - `app.js`: visore, scene pronte, battito.
 - `dati-*.js`: geometria e tempi, generati da `strumenti/`.
 - `tessuti.js`: aspetto realistico (texture procedurali, luci, occlusione) e contrazione.

@@ -88,7 +88,8 @@ const NUDO = tr => `${FIBRE}float ep=1.-smoothstep(.35,.6,vI);vec3 sp=str(vP);ve
 const FUSO = (tr, fin) => `float qz=mix(uEndo,uEpi,1.-smoothstep(.35,.6,vI));vec3 cB=vec3(0.),gB=vec3(0.);float rB=.5;if(qz<.99){${NUDO(tr)}cB=col;gB=gg;rB=ro;}if(qz>.01){${fin}}else{col=cB;gg=gB;ro=rB;}`;
 LOOK[11] = LOOK[0]; LOOK[12] = LOOK[1]; LOOK[0] = FUSO('1.35', LOOK[11]); LOOK[1] = FUSO('.5', LOOK[12]);
 const CAP = [`triT(tE,X,wei(uPl.xyz),K)*C3(.72,.6,.58)*(.75+.5*c1.r)`, `triT(tE,X,wei(uPl.xyz),K)*C3(.9,.78,.74)*(.8+.4*c1.r)`, `C3(.90,.76,.66)`, `C3(.86,.72,.68)`, `C3(.6,.42,.5)`, `C3(.8,.5,.42)`, `C3(.45,.3,.45)`, `C3(.93,.82,.70)`, `triT(tF,X,wei(uPl.xyz),K)*1.05`, `triT(tE,X,wei(uPl.xyz),K)*1.3`, `C3(.78,.52,.48)`, `mix(C3(.90,.74,.42),C3(.95,.84,.78),vI)`, `mix(C3(.90,.74,.42),C3(.95,.84,.78),vI)`], THICK = [0, 1, 3, 7, 8, 9, 10, 11, 12];
-function tissue(m, k, o) { // o: r0,r1 finestra LAT se il tessuto si attiva; pect; cut
+const RIC = new WeakMap(); // ricetta di ogni materiale: serve a farne una copia con un altro piano di taglio
+function tissue(m, k, o) { RIC.set(m, [k, o]); // o: r0,r1 finestra LAT se il tessuto si attiva; pect; cut
   const cap = () => m.userData.cut && THICK.includes(k); m.customProgramCacheKey = () => 'tes' + k + (o.wave ? 'w' : '') + (cap() ? 'c' : '') + (o.solid ? 's' : '');
   m.onBeforeCompile = s => { vert(s, `${o.wave ? 'attribute float aT;varying float vT;' : ''}attribute float aI,aF;varying vec3 vP,vN0,vW;varying float vI,vF;\n`, o.sep); s.vertexShader = s.vertexShader.replace('MOREV', `vP=position;vN0=normal;vI=aI;vF=aF;vW=(modelMatrix*vec4(transformed,1.)).xyz;${o.wave ? 'vT=aT;' : ''}`);
     Object.assign(s.uniforms, U, o.u, { uR: o.uR || { value: new T3.Vector2(0, 1) }, uPect: { value: o.pect ? 1 : 0 } });
@@ -131,5 +132,5 @@ function cycle(t, V) { U.uAs.value = ss(45, 125, t) * (1 - ss(150, 250, t)); U.u
 // stesso ciclo per ritmi qualsiasi: ta, tv = ms dall'ultima attivazione atriale e ventricolare; k comprime la sistole alle frequenze alte
 function ciclo(ta, tv, k, fa, fv, t) { const q = tv / k; U.uAs.value = fa ? .16 + .07 * Math.sin(t * .045) + .05 * Math.sin(t * .071) : ss(45, 125, ta) * (1 - ss(150, 250, ta)); U.uVs.value = fv ? .22 + .06 * Math.sin(t * .04) + .05 * Math.sin(t * .063) : ss(25, 255, q) * (1 - ss(300, 470, q)) * (.45 + .55 * k);
   if (fv) return [-.35 + .1 * Math.sin(t * .04), -1]; const kick = fa ? 0 : .4 * ss(50, 110, ta) * (1 - ss(130, 170, ta)), av = q < 360 ? .45 - 1.45 * ss(28, 70, q) + (q < 28 ? kick : 0) : -1 + 1.9 * ss(360, 430, q) - .45 * ss(480, 570, q) + kick; return [Math.min(1, av), -1 + 2 * ss(72, 120, q) - 2 * ss(290, 345, q)]; }
-return { MOVE, ciclo, U, env, tissue, follow, beatJS, render, size, cycle, LATF };
+return { RIC, MOVE, ciclo, U, env, tissue, follow, beatJS, render, size, cycle, LATF };
 };
