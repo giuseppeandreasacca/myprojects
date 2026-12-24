@@ -1,9 +1,9 @@
 // Visore dell'atlante. Coordinate in mm: +x sinistra del paziente, +y craniale, +z anteriore.
 (async () => {
 const $ = id => document.getElementById(id), S = CUORE.schede;
-const files = [['three.min.js', 'il motore 3D'], ['dati-conduzione.js', 'la conduzione'], ['dati-camere.js', 'le camere'], ['dati-vasi.js', 'i vasi'], ['dati-moto.js', 'il movimento'], ['tessuti.js', 'i tessuti']];
+const files = [['three.min.js', 'il motore 3D'], ['dati-conduzione.js', 'la conduzione'], ['dati-camere.js', 'le camere'], ['dati-vasi.js', 'i vasi'], ['dati-moto.js', 'il movimento'], ['dati-texture.js', 'le texture'], ['tessuti.js', 'i tessuti']];
 for (let i = 0; i < files.length; i++) {
-  $('wt').textContent = 'Carico ' + files[i][1] + '…'; $('wait').style.setProperty('--w', (i + 1) * 15 + '%');
+  $('wt').textContent = 'Carico ' + files[i][1] + '…'; $('wait').style.setProperty('--w', (i + 1) * 13 + '%');
   await new Promise((ok, no) => { const s = document.createElement('script'); s.src = files[i][0]; s.onload = ok; s.onerror = no; document.head.append(s); })
     .catch(() => { $('wt').textContent = 'Non riesco a caricare ' + files[i][1] + '. Ricarica la pagina.'; throw 0; });
 }
@@ -12,9 +12,9 @@ const T3 = THREE, V = (x, y, z) => new T3.Vector3(x, y, z), T = CUORE.tempi, red
 let R;
 try { R = new T3.WebGLRenderer({ canvas: $('cv'), powerPreference: 'high-performance' }); } catch (e) { $('wt').textContent = 'Questo browser non ha la grafica 3D (WebGL) attiva.'; return; }
 let pr = Math.min(devicePixelRatio, 2); R.setPixelRatio(pr); R.setClearColor(0, 0); R.localClippingEnabled = true;
-const X = TESSUTI(T3, R), WU = X.U;
+$('wt').textContent = 'Preparo i tessuti…'; const X = await TESSUTI(T3, R), WU = X.U;
 const scene = new T3.Scene(), cam = new T3.PerspectiveCamera(28, 1, 15, 1800); scene.environment = X.env;
-scene.add(new T3.HemisphereLight(0xfff4ee, 0x5a4a48, .22)); const key = new T3.DirectionalLight(0xfff3e6, 1.25), fill = new T3.DirectionalLight(0xbfd4ff, .5); scene.add(key, fill);
+scene.add(new T3.HemisphereLight(0xfff4ee, 0x5a4a48, .14)); const key = new T3.DirectionalLight(0xfff1e2, 1.75), fill = new T3.DirectionalLight(0xbfd4ff, .5); scene.add(key, fill);
 
 // ---- colori e vettori di esplosione
 const COL = { right_cardiac_atrium: 0x7d97c4, left_cardiac_atrium: 0xd98a7c, heart_right_ventricle: 0x5b7cb8, heart_left_ventricle: 0xc4525a, interventricular_septum: 0xa9718f, epicardial_fat: 0xe3c679 };
@@ -28,7 +28,7 @@ const EX = { right_cardiac_atrium: [-1, .1, .1], left_cardiac_atrium: [-.15, .75
   ascending_aorta: [-.15, 1.3, .3], aortic_arch: [-.15, 1.7, .3], descending_aorta_a: [.2, .6, -2], pulmonary_trunk: [.1, 1.3, .9], pulmonary_artery_L: [.5, 1.6, -.6], pulmonary_artery_R: [-.4, 1.6, -.6], ESO: [0, .4, -1.8], PHR: [-1.7, 0, 0], PHL: [1.8, 0, 0], SUM: [1.3, .2, 0] };
 const clip = new T3.Plane(V(0, 0, -1), 0), uT = { value: 0 }, uLat = { value: 0 }, uRun = { value: 0 }, uAll = { value: 1 };
 
-const kind = k => k === 'epicardial_fat' ? 8 : /ventric/.test(k) ? 0 : /atrium/.test(k) ? 1 : /papill/.test(k) ? 9 : /valve/.test(k) ? 7 : /^pulmonary_vein/.test(k) ? 10 : /pulmonary/.test(k) ? 3 : /aort/.test(k) ? 2 : /vena_cava/.test(k) ? 4 : S[k].g === 'ven' ? 6 : 5;
+const kind = k => k === 'VLV' ? 6 : CUORE.rami[k] ? 5 : k === 'epicardial_fat' ? 8 : /ventric/.test(k) ? 0 : /atrium/.test(k) ? 1 : /papill/.test(k) ? 9 : /valve/.test(k) ? 7 : /^pulmonary_vein/.test(k) ? 10 : /pulmonary/.test(k) ? 3 : /aort/.test(k) ? 2 : /vena_cava/.test(k) ? 4 : S[k].g === 'ven' ? 6 : 5;
 function wave(m, r0, r1) { // conduzione: segue il battito e si accende al passaggio dell'impulso
   X.follow(m); m.customProgramCacheKey = () => 'onda-tubo'; const f = m.onBeforeCompile;
   m.onBeforeCompile = s => { f(s); Object.assign(s.uniforms, { uT, uRun });
@@ -39,10 +39,10 @@ const dec = (s, A) => { const b = atob(s), u = new Uint8Array(b.length); for (le
 const O = {}; // id -> {mesh:[], c, on, wall}
 const mk = (id, col, wall) => O[id] || (O[id] = { mesh: [], col, on: true, wall, ex: V(...(EX[id] || EX[S[id].h] || [0, 0, 0])), c: V(0, 0, 0) });
 for (const [k, p, f, t] of CUORE.parti) {
-  const q = dec(p, Int16Array), pos = new Float32Array(q.length); for (let i = 0; i < q.length; i++) pos[i] = q[i] / 100;
+  const q = dec(CUORE.sost[k] || p, Int16Array), pos = new Float32Array(q.length); for (let i = 0; i < q.length; i++) pos[i] = q[i] / 100;
   const g = new T3.BufferGeometry(); g.setAttribute('position', new T3.BufferAttribute(pos, 3)); g.setIndex(new T3.BufferAttribute(dec(f, Uint16Array), 1)); g.computeVertexNormals();
-  const n = pos.length / 3, kd = kind(k), m = new T3.MeshPhysicalMaterial({ color: color(k), roughness: .62, metalness: 0, clearcoat: kd === 8 ? .45 : .6, clearcoatRoughness: .24, envMapIntensity: .8, side: 2, transparent: true, clippingPlanes: [] }), w = { u: { uT, uLat, uRun, uAll }, wave: !!t, r0: /atrium/.test(k) ? 0 : T.V, r1: /atrium/.test(k) ? T.atri : T.fine, pect: k === 'right_cardiac_atrium' };
-  const ai = new Float32Array(n), it = CUORE.interno[k] && dec(CUORE.interno[k], Uint8Array); for (let i = 0; i < n; i++) ai[i] = it ? it[i] / 255 : k === 'interventricular_septum' ? 1 : 0; g.setAttribute('aI', new T3.BufferAttribute(ai, 1)); X.tissue(m, kd, w);
+  const n = pos.length / 3, kd = kind(k), m = new T3.MeshPhysicalMaterial({ color: color(k), roughness: .62, metalness: 0, clearcoat: kd === 8 ? .45 : .6, clearcoatRoughness: .17, envMapIntensity: .75, side: 2, transparent: true, clippingPlanes: [] }), w = { u: { uT, uLat, uRun, uAll }, wave: !!t, r0: /atrium/.test(k) ? 0 : T.V, r1: /atrium/.test(k) ? T.atri : T.fine, pect: k === 'right_cardiac_atrium' };
+  const ai = new Float32Array(n), it = CUORE.interno[k] && dec(CUORE.interno[k], Uint8Array); for (let i = 0; i < n; i++) ai[i] = it ? it[i] / 255 : k === 'interventricular_septum' ? 1 : 0; g.setAttribute('aI', new T3.BufferAttribute(ai, 1)); const af = new Float32Array(n), vl = CUORE.velo[k] && dec(CUORE.velo[k], Uint8Array); if (vl) for (let i = 0; i < n; i++) af[i] = vl[i] / 255; g.setAttribute('aF', new T3.BufferAttribute(af, 1)); X.tissue(m, kd, w);
   if (t) { const a = dec(t, Uint16Array), b = new Float32Array(a.length); for (let i = 0; i < a.length; i++) b[i] = a[i] / 4; g.setAttribute('aT', new T3.BufferAttribute(b, 1)); }
   const o = mk(k, color(k), S[k].g === 'cam' || S[k].g === 'val' || S[k].g === 'ven' || S[k].g === 'art' || S[k].g === 'tes'); const e = new T3.Mesh(g, m); e.userData.id = k; o.mesh.push(e); scene.add(e);
   g.computeBoundingSphere(); let best = 1e9; const bc = g.boundingSphere.center; for (let i = 0; i < pos.length; i += 9) { const d = (pos[i] - bc.x) ** 2 + (pos[i + 1] - bc.y) ** 2 + (pos[i + 2] - bc.z) ** 2 - pos[i + 2] * 12; if (d < best) { best = d; o.c.set(pos[i], pos[i + 1], pos[i + 2]); } }
@@ -52,11 +52,11 @@ for (const k in AN) { const a = O[k].mesh[0].geometry.attributes.position, d = V
 // lembi valvolari: posizione di riposo più spostamento verso chiuso (-1) o aperto (+1)
 const LEM = Object.entries(CUORE.lembi).map(([k, [c, a]]) => { const g = O[k].mesh[0].geometry; return { k, g, p: g.attributes.position.array.slice(), c: dec(c, Int16Array), a: dec(a, Int16Array), v: 9, s: /mitral|tricusp/.test(k) ? 0 : 1 }; });
 function valves(q) { for (const l of LEM) { const v = q[l.s]; if (!O[l.k].on || Math.abs(v - l.v) < .004) continue; l.v = v; const d = v < 0 ? l.c : l.a, f = Math.abs(v) / 100, P = l.g.attributes.position.array; for (let i = 0; i < P.length; i++) P[i] = l.p[i] + d[i] * f; l.g.attributes.position.needsUpdate = true; l.g.computeVertexNormals(); } }
-delete CUORE.parti; delete CUORE.lembi; delete CUORE.interno;
+delete CUORE.parti; delete CUORE.lembi; delete CUORE.sost; delete CUORE.velo; delete CUORE.interno;
 function tube(p, t, r, seg, flat) { // tubo con tempi per vertice
   const n = p.length / 3, P = [], N = [], A = [], I = [], a = V(0, 0, 0), u = V(0, 0, 0), w = V(0, 0, 0), at = i => V(p[i * 3], p[i * 3 + 1], p[i * 3 + 2]); let ref = V(.3, .5, .8).normalize();
   for (let i = 0; i < n; i++) { a.copy(at(Math.min(n - 1, i + 1))).sub(at(Math.max(0, i - 1))).normalize(); u.crossVectors(ref, a); if (u.lengthSq() < .01) u.crossVectors(V(1, .2, 0), a); u.normalize(); w.crossVectors(a, u); ref.copy(w).negate(); ref.crossVectors(a, u);
-    const c = at(i); for (let j = 0; j < seg; j++) { const h = j / seg * 6.2832, x = Math.cos(h), y = Math.sin(h); N.push(u.x * x + w.x * y, u.y * x + w.y * y, u.z * x + w.z * y); P.push(c.x + N[N.length - 3] * r, c.y + N[N.length - 2] * r, c.z + N[N.length - 1] * r * (flat || 1)); A.push(t ? t[i] : -9999); if (i) { const b = i * seg, k = (j + 1) % seg; I.push(b - seg + j, b + j, b - seg + k, b + j, b + k, b - seg + k); } } }
+    const c = at(i), rr = r.length ? r[i] : r; for (let j = 0; j < seg; j++) { const h = j / seg * 6.2832, x = Math.cos(h), y = Math.sin(h); N.push(u.x * x + w.x * y, u.y * x + w.y * y, u.z * x + w.z * y); P.push(c.x + N[N.length - 3] * rr, c.y + N[N.length - 2] * rr, c.z + N[N.length - 1] * rr * (flat || 1)); A.push(t ? t[i] : -9999); if (i) { const b = i * seg, k = (j + 1) % seg; I.push(b - seg + j, b + j, b - seg + k, b + j, b + k, b - seg + k); } } }
   return { P, N, A, I };
 }
 function join(L) { const P = [], N = [], A = [], I = []; for (const g of L) { const b = P.length / 3; for (const x of g.P) P.push(x); for (const x of g.N) N.push(x); for (const x of g.A) A.push(x); for (const i of g.I) I.push(i + b); }
@@ -65,6 +65,8 @@ function lines(id, L, col, anchor, ghost) {
   const o = mk(id, col, false), g = join(L), m = new T3.MeshStandardMaterial({ color: col, roughness: .5, side: 2, emissive: col, emissiveIntensity: .28 }); wave(m);
   const e = new T3.Mesh(g, m), x = new T3.Mesh(g, X.follow(new T3.MeshBasicMaterial({ color: col, transparent: true, opacity: ghost, depthTest: false, depthWrite: false }))); x.renderOrder = 5; e.userData.id = x.userData.id = id; o.mesh.push(e, x); o.ghost = x; o.c.set(...anchor); scene.add(e, x);
 }
+for (const id in CUORE.rami) { const g = join(CUORE.rami[id].map(([p, r]) => { const q = tube(p, null, r, 8); for (let i = 0; i < q.I.length; i += 3) [q.I[i], q.I[i + 1]] = [q.I[i + 1], q.I[i]]; return q; })), n = g.attributes.position.count; for (const a of ['aI', 'aF']) g.setAttribute(a, new T3.BufferAttribute(new Float32Array(n), 1)); // rami coronarici e venosi (schematici)
+  const kd = id === 'VLV' ? 6 : 5, col = kd === 6 ? 0x3f63c8 : 0xd8342f, m = X.tissue(new T3.MeshPhysicalMaterial({ color: col, roughness: .5, clearcoat: .6, clearcoatRoughness: .2, envMapIntensity: .75, side: 2, clippingPlanes: [] }), kd, { u: { uT, uLat, uRun, uAll } }), o = mk(id, col, true), e = new T3.Mesh(g, m); e.userData.id = id; o.mesh.push(e); scene.add(e); const L = CUORE.rami[id].reduce((a, b) => a[0].length > b[0].length ? a : b)[0], h = Math.floor(L.length / 6) * 3; o.c.set(L[h], L[h + 1], L[h + 2]); }
 const byId = {}; for (const c of CUORE.conduzione) (byId[c[0]] ||= []).push(c);
 const mid = (p, f = .5) => { const i = Math.round((p.length / 3 - 1) * f) * 3; return [p[i], p[i + 1], p[i + 2]]; };
 for (const id in byId) lines(id, byId[id].map(c => tube(c[2], c[3], c[1], id === 'PKJ' ? 5 : 10)), CC[id], mid(byId[id][0][2], { LAF: .85, LPF: .85, RBB: .6, BB: .7, INT: .5 }[id] || .5), id === 'PKJ' ? .1 : .35);
@@ -73,6 +75,7 @@ for (const id in CUORE.reperi) { const r = CUORE.reperi[id], th = { ESO: 6.5, PH
 // ---- scene pronte
 const ids = Object.keys(O), G = g => ids.filter(i => S[i].g === g), cond = G('cond'), cam_ = G('cam'), rx = r => ids.filter(i => r.test(i));
 const RA_ = ['right_cardiac_atrium', 'tricuspid_valve', 'superior_vena_cava', 'inferior_vena_cava_a', 'coronary_sinus'], LA_ = ['left_cardiac_atrium', 'mitral_valve', 'coronary_sinus', ...rx(/^pulmonary_vein/)];
+const PIENO = ['descending_aorta_a', 'SETT', 'AVNA'];
 const SC = [
   ['Cuore che batte', { on: [...cam_, ...G('val'), ...G('ven'), ...G('art'), 'epicardial_fat'], op: 100, v: [8, 6], real: 1, lab: ['right_cardiac_atrium', 'heart_right_ventricle', 'heart_left_ventricle', 'ascending_aorta', 'pulmonary_trunk', 'left_anterior_descending_artery', 'right_coronary_artery'], sel: 'heart_left_ventricle', z: 400 }],
   ['Cuore aperto: camere e valvole', { on: [...cam_, ...G('val'), 'superior_vena_cava', 'inferior_vena_cava_a', 'ascending_aorta', 'pulmonary_trunk', 'coronary_sinus', ...rx(/^pulmonary_vein|^left_anterior|^right_coronary/), 'epicardial_fat'], op: 100, v: [4, 52], cut: ['q', 0, 1], real: 1, lab: ['mitral_valve', 'tricuspid_valve', 'heart_left_ventricle', 'heart_right_ventricle', 'interventricular_septum', 'right_cardiac_atrium', 'left_cardiac_atrium', 'papillary_muscle_of_heart_anterolateral'], sel: 'mitral_valve', z: 340 }],
@@ -83,11 +86,13 @@ const SC = [
   ['Atrio sinistro e vene polmonari', { on: [...LA_, 'BB', 'PVL', 'PVR', 'RIDGE', 'ROOF', 'MI', 'VOM', 'diagonal_branch_of_left_anterior_descending_artery'], op: 100, v: [160, 12], lab: ['PVL', 'PVR', 'ROOF', 'coronary_sinus', 'MI', 'VOM', 'RIDGE'], sel: 'left_cardiac_atrium', z: 280, at: [-10, 20, -30] }],
   ['Ventricolo sinistro e fascicoli', { on: ['heart_left_ventricle', 'interventricular_septum', 'mitral_valve', 'aortic_valve', 'papillary_muscle_of_heart_anterolateral', 'papillary_muscle_of_heart_posteromedial', 'HIS', 'LBB', 'LAF', 'LSF', 'LPF', 'PKJ'], op: 100, v: [118, 12], cut: ['x', 24, -1], lab: ['LBB', 'LAF', 'LPF', 'LSF', 'mitral_valve', 'aortic_valve'], sel: 'LPF', z: 300, at: [10, -8, 5] }],
   ['Efflussi, cuspidi e LV summit', { on: ['heart_right_ventricle', 'heart_left_ventricle', 'interventricular_septum', 'aortic_valve', 'pulmonary_valve', 'left_coronary_artery', 'left_anterior_descending_artery', 'diagonal_branch_of_left_anterior_descending_artery', 'right_coronary_artery', 'great_cardiac_vein', 'coronary_sinus', 'HIS', 'RCC', 'LCC', 'NCC', 'RVOT', 'SUM', 'AMC', 'MS'], op: 26, v: [28, 48], lab: ['RCC', 'LCC', 'NCC', 'RVOT', 'SUM', 'AMC', 'HIS'], sel: 'SUM', z: 270, at: [2, 14, 0] }],
-  ['Coronarie e seno coronarico', { on: [...cam_, ...G('art').filter(i => !/aort|pulm/.test(i)), 'coronary_sinus', 'great_cardiac_vein', 'middle_cardiac_vein', 'anterior_cardiac_vein', 'small_cardiac_vein'], op: 22, v: [30, 10], lab: ['left_anterior_descending_artery', 'diagonal_branch_of_left_anterior_descending_artery', 'right_coronary_artery', 'coronary_sinus', 'great_cardiac_vein', 'right_posterior_descending_artery'], sel: 'coronary_sinus', z: 340 }],
+  ['Coronarie, vista anteriore', { on: [...cam_, ...G('art').filter(i => !PIENO.includes(i)), ...G('ven')], op: 100, v: [24, 14], real: 1, lab: ['left_anterior_descending_artery', 'RLAD', 'right_coronary_artery', 'RRCA', 'SNA', 'great_cardiac_vein'], sel: 'left_anterior_descending_artery', z: 375, at: [0, 8, 5] }],
+  ['Vena cardiaca media e crux', { on: [...cam_, ...G('art').filter(i => !PIENO.includes(i)), ...G('ven')], op: 100, v: [172, -34], real: 1, lab: ['middle_cardiac_vein', 'coronary_sinus', 'right_posterior_descending_artery', 'RPDA', 'VLV', 'diagonal_branch_of_left_anterior_descending_artery'], sel: 'middle_cardiac_vein', z: 370, at: [2, 0, -10] }],
+  ['Coronarie in trasparenza', { on: [...cam_, ...G('art').filter(i => !/aort|pulm/.test(i)), 'coronary_sinus', 'great_cardiac_vein', 'middle_cardiac_vein', 'anterior_cardiac_vein', 'small_cardiac_vein'], op: 16, v: [30, 10], lab: ['LM', 'left_anterior_descending_artery', 'SETT', 'diagonal_branch_of_left_anterior_descending_artery', 'right_coronary_artery', 'SNA', 'AVNA', 'coronary_sinus'], sel: 'SETT', z: 340 }],
   ['Esofago e nervi frenici', { on: [...cam_, 'superior_vena_cava', 'inferior_vena_cava_a', ...rx(/^pulmonary_vein/), 'descending_aorta_a', 'ESO', 'PHR', 'PHL'], op: 100, v: [205, 8], lab: ['ESO', 'PHR', 'PHL', 'descending_aorta_a', 'pulmonary_vein_R_sup', 'superior_vena_cava'], sel: 'ESO', z: 420 }]
 ];
 // ---- camera
-let spdUser = false, th = -.3, ph = .1, dist = 400, tgt = V(0, 0, 0), go = null, dirty = true, sel = null, labs = new Set(), names = true, keep = 1;
+let spdUser = false, th = -.3, ph = .1, dist = 400, tgt = V(0, 0, 0), go = null, dirty = true, sel = null, labs = new Set(), names = true, userN = false, scelto = false, keep = 1;
 const pv = V(0, 0, 0), D2 = Math.PI / 180, need = () => { dirty = true; };
 function place() { const r = dist / Math.min(1, cam.aspect * 1.05), c = Math.cos(ph); cam.position.set(Math.sin(th) * c * r, Math.sin(ph) * r, Math.cos(th) * c * r).add(tgt); cam.up.set(0, 1, 0); cam.lookAt(tgt); cam.updateMatrixWorld(); key.position.copy(cam.position).add(V(-60, 160, 60)); fill.position.set(-cam.position.x, 40, -cam.position.z);
   let a = Math.round(th / D2) % 360; if (a > 180) a -= 360; if (a < -180) a += 360; const b = Math.round(ph / D2); $('ang').textContent = (a === 0 ? 'AP' : Math.abs(a) === 180 ? 'PA' : (Math.abs(a) > 90 ? 'Posteriore ' + (a < 0 ? 'dx ' : 'sin ') + (180 - Math.abs(a)) : (a < 0 ? 'RAO ' : 'LAO ') + Math.abs(a)) + '°') + (b ? (b > 0 ? ' · CRA ' : ' · CAU ') + Math.abs(b) + '°' : ''); }
@@ -102,10 +107,11 @@ const up = e => { if (pt.has(e.pointerId) && e.type === 'pointerup' && moved < 6
 cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up); cv.addEventListener('contextmenu', e => e.preventDefault());
 cv.addEventListener('wheel', e => { e.preventDefault(); dist = Math.min(900, Math.max(60, dist * Math.exp(e.deltaY * .001))); go = null; need(); }, { passive: false });
 const ray = new T3.Raycaster();
-function hit(e) { const b = cv.getBoundingClientRect(); ray.setFromCamera({ x: (e.clientX - b.left) / b.width * 2 - 1, y: 1 - (e.clientY - b.top) / b.height * 2 }, cam);
+function hit(e) { const i = at3(e); if (i) pickId(i); }
+function at3(e) { const b = cv.getBoundingClientRect(); ray.setFromCamera({ x: (e.clientX - b.left) / b.width * 2 - 1, y: 1 - (e.clientY - b.top) / b.height * 2 }, cam);
   const L = ray.intersectObjects(ids.filter(i => O[i].on).map(i => O[i].mesh[0])).filter(h => !$('axis').value || clip.distanceToPoint(h.point) >= 0 || !O[h.object.userData.id].wall); if (!L.length) return;
   const thin = L.find(h => !O[h.object.userData.id].wall && h.object.userData.id !== 'PKJ'); // la conduzione ha priorità se le pareti sono trasparenti
-  pickId((+$('opa').value < 70 && thin || L[0]).object.userData.id); }
+  return (+$('opa').value < 70 && thin || L[0]).object.userData.id; }
 
 // ---- stato visivo
 const Q4 = { n: [0.1475, 0.8414, 0.5198], d: -4.300 }; // piano quattro camere: passa per gli atri, le valvole AV e l'apice
@@ -122,10 +128,15 @@ function look() {
   $('cut').disabled = !n; need();
 }
 function setScene(k) { const s = SC[k][1], on = new Set(s.on); for (const i of ids) O[i].on = on.has(i); $('scena').value = k; $('opa').value = s.op; $('exp').value = s.ex || 0; $('axis').value = s.cut ? s.cut[0] : ''; $('cut').value = s.cut ? -s.cut[1] * (s.cut[2] > 0 ? 1 : -1) : 0; keep = 1;
-  if (s.cut) { const [a, v, d] = s.cut; $('cut').value = d > 0 ? -v : v; keep = d; if (a === 'q') { keep = d; $('cut').value = v; } else if (a !== 'x') keep = -d; } labs = new Set(s.lab); if (!spdUser) $('spd').value = s.real ? 1 : 10; WU.uGlow.value = s.real ? 0 : 1; $('onda').setAttribute('aria-pressed', !s.real); pickId(s.sel, true); checks(); fly(s.v[0], s.v[1], s.z, s.at || [0, 4, -4]); look(); }
+  if (s.cut) { const [a, v, d] = s.cut; $('cut').value = d > 0 ? -v : v; keep = d; if (a === 'q') { keep = d; $('cut').value = v; } else if (a !== 'x') keep = -d; } labs = new Set(s.lab); scelto = false; if (!userN) setNames(!s.real); if (!spdUser) $('spd').value = s.real ? 1 : 10; WU.uGlow.value = s.real ? 0 : 1; $('onda').setAttribute('aria-pressed', !s.real); pickId(s.sel, true); checks(); fly(s.v[0], s.v[1], s.z, s.at || [0, 4, -4]); look(); }
 $('scena').innerHTML = SC.map((s, i) => `<option value="${i}">${s[0]}</option>`).join(''); $('scena').onchange = e => setScene(+e.target.value);
 for (const i of ['exp', 'opa', 'cut']) $(i).oninput = look; $('axis').onchange = () => { keep = 1; $('cut').value = 0; look(); };
-$('names').onclick = e => { names = !names; e.currentTarget.setAttribute('aria-pressed', names); need(); };
+function setNames(v) { names = v; $('names').setAttribute('aria-pressed', v); need(); }
+$('names').onclick = () => { userN = true; setNames(!names); };
+$('reg').onclick = e => { const v = $('ctl').hidden; $('ctl').hidden = !v; e.currentTarget.setAttribute('aria-pressed', v); size(); };
+$('full').onclick = e => { const v = $('app').classList.toggle('full'); e.currentTarget.setAttribute('aria-pressed', v); e.currentTarget.textContent = v ? 'Riduci' : 'Intero'; };
+// nome al passaggio del puntatore
+let tipT = 0; $('cv').addEventListener('pointermove', e => { if (e.pointerType !== 'mouse') return; if (e.buttons) { $('tip').hidden = true; return; } clearTimeout(tipT); const x = e.offsetX, y = e.offsetY, q = { clientX: e.clientX, clientY: e.clientY }; tipT = setTimeout(() => { const i = at3(q); $('tip').hidden = !i; if (i) { $('tip').textContent = S[i].n; $('tip').style.transform = `translate(${Math.min(x + 14, cv.clientWidth - $('tip').offsetWidth - 8)}px,${y + 16}px)`; } }, 70); }); $('cv').addEventListener('pointerleave', () => { clearTimeout(tipT); $('tip').hidden = true; });
 
 // ---- elenco
 const hex = c => '#' + c.toString(16).padStart(6, '0');
@@ -140,11 +151,11 @@ $('list').addEventListener('click', e => { const b = e.target.closest('.it>butto
 function pickId(i, quiet) { sel = i; const s = S[i], P = (h, t) => t ? `<h3>${h}</h3><p>${t}</p>` : '';
   $('right').innerHTML = `<h2>${s.n}</h2><p class="sub">${CUORE.gruppi.find(g => g[0] === s.g)[1]}${s.x ? ' · posizione schematica' : ''}</p><div class="act"><button id="iso">Isola</button><button id="cen">Centra</button><button id="hid">Nascondi</button></div>` + P('Anatomia', s.d) + P('Elettrofisiologia', s.e) + P('In mappa CARTO', s.c) + (s.m ? '<h3>Misure</h3><dl>' + s.m.map(m => `<dt>${m[0]}</dt><dd>${m[1]}</dd>`).join('') + '</dl>' : '') + (s.w ? `<div class="w"><h3>Attenzione</h3><p>${s.w}</p></div>` : '') +
     `<h3>Fonti</h3>` + (s.s ? '<ul>' + s.s.map(k => `<li><a href="https://doi.org/${CUORE.fonti[k][1]}" target="_blank" rel="noopener">${CUORE.fonti[k][0]}</a></li>`).join('') + '</ul>' : '<p class="sub">Anatomia di base, senza fonte specifica.</p>') +
-    `<h3>Limiti</h3><p class="sub">Strumento di studio: non è un dispositivo medico e non sostituisce IFU, protocolli o giudizio del medico. Le fonti citate non coprono ogni frase: le note su CARTO e i valori di uso comune vanno verificati sulla documentazione ufficiale. Colori, superfici, grasso epicardico, contrazione e movimento delle valvole sono ricostruiti al computer, non ripresi da un paziente. Il battito è una simulazione su un singolo cuore; la mappa LAT usa scale separate per atri e ventricoli. Geometria: HuBMAP/HRA, Visible Human Male (<a href="https://humanatlas.io/3d-reference-library" target="_blank" rel="noopener">CC BY 4.0</a>), semplificata; conduzione, reperi e nervi aggiunti.</p>`;
+    `<h3>Limiti</h3><p class="sub">Strumento di studio: non è un dispositivo medico e non sostituisce IFU, protocolli o giudizio del medico. Le fonti citate non coprono ogni frase: le note su CARTO e i valori di uso comune vanno verificati sulla documentazione ufficiale. Colori, texture, grasso epicardico, calibri e rami minori delle coronarie, contrazione e movimento delle valvole sono ricostruiti al computer, non ripresi da un paziente. Il battito è una simulazione su un singolo cuore; la mappa LAT usa scale separate per atri e ventricoli. Geometria: HuBMAP/HRA, Visible Human Male (<a href="https://humanatlas.io/3d-reference-library" target="_blank" rel="noopener">CC BY 4.0</a>), semplificata; conduzione, reperi e nervi aggiunti.</p>`;
   $('right').scrollTop = 0; $('iso').onclick = () => { const L = ids.filter(j => j === i || S[i].h === j); const only = ids.every(j => O[j].on === L.includes(j)); for (const j of ids) O[j].on = L.includes(j); if (only) setScene(+$('scena').value); else { checks(); look(); } };
   $('cen').onclick = () => fly(th / D2, ph / D2, Math.min(dist, 200), O[i].c.clone().addScaledVector(O[i].ex, +$('exp').value / 100 * 62).toArray()); $('hid').onclick = () => { O[i].on = false; checks(); look(); };
-  checks(); if (!quiet) { look(); panel('r'); } }
-function panel(p) { $('app').className = 'p-' + p; document.querySelectorAll('#tabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.p === p)); }
+  checks(); if (!quiet) { scelto = true; look(); panel('r'); } }
+function panel(p) { $('app').classList.remove('p-l', 'p-r'); $('app').classList.add('p-' + p); document.querySelectorAll('#tabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.p === p)); }
 document.querySelectorAll('#tabs button').forEach(b => { b.onclick = () => panel(b.dataset.p); });
 
 // ---- etichette
@@ -152,12 +163,12 @@ const pool = {};
 const lc = document.createElement('canvas'), lx = lc.getContext('2d'); lc.style.cssText = 'position:absolute;inset:0;width:100%;height:100%'; $('lab').append(lc);
 function labels() { const W = cv.clientWidth, H = cv.clientHeight, ex = +$('exp').value / 100 * 62, small = W < 560, r = Math.min(devicePixelRatio, 2);
   if (lc.width !== W * r || lc.height !== H * r) { lc.width = W * r; lc.height = H * r; } lx.setTransform(r, 0, 0, r, 0, 0); lx.clearRect(0, 0, W, H);
-  let L = names ? [...new Set([sel, ...labs])].filter(i => i && O[i].on && O[i].cc !== 0) : sel && O[sel].on ? [sel] : []; if (small) L = L.slice(0, 4);
+  let L = names ? [...new Set([sel, ...labs])].filter(i => i && O[i].on && O[i].cc !== 0) : scelto && O[sel].on ? [sel] : []; $('lab').style.opacity = pt.size ? .2 : 1; if (small) L = L.slice(0, 4);
   for (const i in pool) if (!L.includes(i)) { pool[i].remove(); delete pool[i]; }
-  const topY = small ? 108 : 90, bot = H - $('ctl').offsetHeight - 42, rl = small ? 6 : $('proj').offsetWidth + 20, col = { l: [], r: [] };
+  const topY = small ? 108 : 90, bot = H - ($('ctl').hidden ? 34 : $('ctl').offsetHeight + 42), rl = small ? 6 : $('proj').offsetWidth + 20, col = { l: [], r: [] };
   for (const i of L) { X.beatJS(pv.copy(O[i].cc || O[i].c)).addScaledVector(O[i].ex, ex).project(cam); const e = pool[i] || (pool[i] = Object.assign(document.createElement('b'), { textContent: S[i].n.replace(/ \((RCC|LCC|NCC|RVOT|VS|VD)\)/, ' $1').replace('Nodo atrioventricolare compatto', 'Nodo AV').replace(/Osti delle vene polmonari/, 'Vene polmonari') })); if (!e.parentNode) $('lab').append(e); e.className = i === sel ? 's' : ''; const x = (pv.x + 1) / 2 * W, y = (1 - pv.y) / 2 * H; col[x < W / 2 ? 'l' : 'r'].push({ i, e, x, y, w: e.offsetWidth || 100 }); }
-  for (const k in col) { const C = col[k].sort((a, b) => a.y - b.y); let y = topY - 28; C.forEach(o => { y = o.ly = Math.max(y + 28, Math.min(bot, o.y - 12)); }); let m = bot + 28; for (let n = C.length - 1; n >= 0; n--) m = C[n].ly = Math.min(m - 28, C[n].ly);
-    for (const o of C) { const under = k === 'r' && o.ly > (small ? 0 : 238) ? 10 : rl, lxp = k === 'l' ? 10 : W - o.w - under; o.e.style.transform = `translate(${lxp | 0}px,${o.ly | 0}px)`; const ax = k === 'l' ? lxp + o.w : lxp, ay = o.ly + 13; for (const [c, w] of [['#000a', 3], [o.i === sel ? '#fff' : '#ffffffb0', 1.2]]) { lx.strokeStyle = c; lx.lineWidth = w; lx.beginPath(); lx.moveTo(ax, ay); lx.lineTo(o.x, o.y); lx.stroke(); } lx.fillStyle = '#fff'; lx.beginPath(); lx.arc(o.x, o.y, o.i === sel ? 4 : 2.6, 0, 7); lx.fill(); } } }
+  for (const k in col) { const C = col[k].sort((a, b) => a.y - b.y); let y = topY - 22; C.forEach(o => { y = o.ly = Math.max(y + 22, Math.min(bot, o.y - 12)); }); let m = bot + 22; for (let n = C.length - 1; n >= 0; n--) m = C[n].ly = Math.min(m - 22, C[n].ly);
+    for (const o of C) { const under = k === 'r' && o.ly > (small ? 0 : 238) ? 10 : rl, lxp = k === 'l' ? 10 : W - o.w - under; o.e.style.transform = `translate(${lxp | 0}px,${o.ly | 0}px)`; const ax = k === 'l' ? lxp + o.w : lxp, ay = o.ly + 10; for (const [c, w] of [[o.i === sel ? '#ffffffa0' : '#ffffff4d', .8]]) { lx.strokeStyle = c; lx.lineWidth = w; lx.beginPath(); lx.moveTo(ax, ay); lx.lineTo(o.x, o.y); lx.stroke(); } lx.fillStyle = o.i === sel ? '#fff' : '#ffffffb0'; lx.beginPath(); lx.arc(o.x, o.y, o.i === sel ? 2.8 : 1.8, 0, 7); lx.fill(); } } }
 
 // ---- battito, ECG ed elettrogrammi (didattici, tempi presi dal modello)
 const RR = 800, PH = [[0, 'Impulso dal nodo del seno'], [8, 'Onda P: attivazione dell\'atrio destro'], [T.A, 'Atrio sinistro via Bachmann; ingresso nel nodo AV'], [T.atri, 'Ritardo nel nodo AV (intervallo AH)'], [T.H - 6, 'Fascio di His e branche (intervallo HV)'], [T.V, 'QRS: setto, poi pareti dei ventricoli'], [T.fine, 'Tratto ST: ventricoli depolarizzati'], [330, 'Onda T: ripolarizzazione'], [500, 'Diastole elettrica']];
@@ -176,7 +187,7 @@ $('onda').onclick = e => { const v = WU.uGlow.value ? 0 : 1; WU.uGlow.value = v;
 $('real').onclick = e => { const v = WU.uReal.value ? 0 : 1; WU.uReal.value = v; e.currentTarget.setAttribute('aria-pressed', !!v); need(); }; $('lat').onclick = e => { const v = uLat.value ? 0 : 1; uLat.value = v; e.currentTarget.setAttribute('aria-pressed', v === 1); if (v) { uAll.value = run ? 0 : 1; if (+$('opa').value < 60) $('opa').value = 100; if (!cam_.some(i => O[i].on)) for (const i of cam_) O[i].on = true; checks(); } look(); };
 const scrub = e => { if (e.type === 'pointermove' && !e.buttons) return; const b = ec.getBoundingClientRect(); setRun(false); tm = Math.max(0, Math.min(TW, (e.clientX - b.left - X0) / (b.width - X0 - 6) * TW)); beat(); }; ec.addEventListener('pointerdown', e => { ec.setPointerCapture(e.pointerId); scrub(e); }); ec.addEventListener('pointermove', scrub);
 addEventListener('keydown', e => { if (/INPUT|SELECT|BUTTON|TEXTAREA|SUMMARY/.test(e.target.tagName)) return; const k = { ArrowLeft: () => { th -= .1; }, ArrowRight: () => { th += .1; }, ArrowUp: () => { ph = Math.min(1.55, ph + .1); }, ArrowDown: () => { ph = Math.max(-1.55, ph - .1); }, '+': () => { dist = Math.max(60, dist * .9); }, '-': () => { dist = Math.min(900, dist * 1.1); }, ' ': () => $('play').click() }[e.key]; if (k) { e.preventDefault(); k(); need(); } });
-const size = () => { const w = $('view').clientWidth, h = $('view').clientHeight; if (!w || !h) return; R.setPixelRatio(pr); R.setSize(w, h, false); X.size(Math.round(w * pr), Math.round(h * pr)); cam.aspect = w / h; const lo = $('ctl').offsetHeight + 10, up = 54, f = h / Math.max(120, h - lo - up); cam.setViewOffset(w, h, 0, (lo - up) / 2, w, h); cam.zoom = 1 / Math.min(1.5, f * .9); cam.updateProjectionMatrix(); need(); }; const ro = new ResizeObserver(size); ro.observe($('view')); ro.observe($('time'));
+const size = () => { const w = $('view').clientWidth, h = $('view').clientHeight; if (!w || !h) return; R.setPixelRatio(pr); R.setSize(w, h, false); X.size(Math.round(w * pr), Math.round(h * pr)); cam.aspect = w / h; const lo = $('ctl').hidden ? 6 : $('ctl').offsetHeight + 10, up = 48, f = h / Math.max(120, h - lo - up); cam.setViewOffset(w, h, 0, (lo - up) / 2, w, h); cam.zoom = 1 / Math.min(1.5, f * .9); cam.updateProjectionMatrix(); need(); }; const ro = new ResizeObserver(size); ro.observe($('view')); ro.observe($('time'));
 let slow = 16, ln = 0, nf = 0;
 function loop(n) { requestAnimationFrame(loop); if (run) { if (last) tm += Math.min(60, n - last) / +$('spd').value; last = n; if (tm > RR) tm = 0; beat(); }
   if (go) { go.t = Math.min(1, go.t + .035); const k = go.t < .5 ? 2 * go.t ** 2 : 1 - (2 - 2 * go.t) ** 2 / 2; th = go.a0 + (go.a1 - go.a0) * k; ph = go.b0 + (go.b1 - go.b0) * k; dist = go.z0 + (go.z1 - go.z0) * k; tgt.lerpVectors(go.c0, go.c1, k); if (go.t >= 1) go = null; dirty = true; }
