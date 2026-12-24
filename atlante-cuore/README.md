@@ -4,8 +4,8 @@ Atlante 3D interattivo per elettrofisiologia. Aprire `index.html` nel browser: f
 
 - `contenuti.js`: testi delle schede e fonti. È il file da modificare per aggiungere o correggere contenuti.
 - `origini.js`: 23 sedi di origine dei BEV, con ECG schematico e fonti. `interno.js`: vista dall'interno, con la camera aperta a libro.
-- `bev.js`: stima dell'origine di un BEV dall'ECG (misure, foto o CSV), tutta nel dispositivo.
-- `app.js`: visore, scene pronte, battito.
+- `bev.js`: stima dell'origine di un BEV dall'ECG (foto o CSV), tutta nel dispositivo.
+- `app.js`: visore, scene pronte, battito, pannello Problemi (compare solo se i dati privati lo contengono).
 - `dati-*.js`: geometria e tempi, generati da `strumenti/`.
 - `tessuti.js`: aspetto realistico (texture procedurali, luci, occlusione) e contrazione.
 - `dati-texture.js`: texture sintetiche, generate da `strumenti/texture.py`.
@@ -37,3 +37,4 @@ Regressione logistica calibrata, addestrata su 332 dei 334 pazienti di Zheng et 
 - Sotto-sede: AUC 0,63 a destra, non distinguibile a sinistra. Le percentuali seguono soprattutto le frequenze dello studio.
 - Fuori dall'efflusso il modello non dà probabilità: l'app confronta l'ECG con i criteri pubblicati in `origini.js`.
 - Lettura da foto provata solo su immagini simulate. Nessuna convalida su altri centri.
+- Controllo indipendente, solo con V1 negativa: S in V2 / R in V3 ([10.1111/jce.12392](https://doi.org/10.1111/jce.12392), 207 pazienti) e R in V2+V3+V4 meno S in V1 ([10.3389/fphys.2022.1002926](https://doi.org/10.3389/fphys.2022.1002926), 259 pazienti). Sui 286 pazienti con V1 negativa: 0 indici a sinistra, origine sinistra in 4 su 200; uno, 5 su 35; due, 28 su 51.
