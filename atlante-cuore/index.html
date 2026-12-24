@@ -1,71 +1,85 @@
 <!DOCTYPE html>
 <html lang="it"><head><meta charset="utf-8"><title>Atlante EP del cuore</title>
-<meta name="claude:search" content="Atlante 3D interattivo del cuore umano per elettrofisiologia, in italiano. Cuore che batte con tessuti realistici, valvole in movimento e sezione a quattro camere. Si ruota, si seziona e si esplode un cuore reale segmentato, con sistema di conduzione, reperi per l'ablazione, coronarie, vene e strutture a rischio. Mostra il battito sinusale con mappa di attivazione, ECG ed elettrogrammi endocavitari sincronizzati. Visore scuro con pannelli laterali di strutture e schede con fonti.">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="claude:search" content="Atlante 3D interattivo del cuore umano per elettrofisiologia, in italiano. Cuore che batte a tutto schermo, con tessuti realistici, coronarie complete, valvole in movimento e parete divisa in endocardio, miocardio ed epicardio. Si seziona, si rende trasparente, si esplorano sistema di conduzione, reperi per l'ablazione e strutture a rischio, con ECG, elettrogrammi e mappa di attivazione sincronizzati.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#fff,#1b1615);--soft:light-dark(#f3efee,#282120);--line:light-dark(#dcd3d1,#40352f);--ink:light-dark(#241a18,#f3ebe8);--mut:light-dark(#66554f,#b9a8a2);--red:light-dark(#b3202a,#ff7a76);--redbg:light-dark(#b3202a,#a5242c);--warn:light-dark(#fff1d6,#3d2d12)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root{color-scheme:dark;--sur:#1c1615f2;--hov:#ffffff14;--line:#ffffff1f;--ink:#f5eeeb;--mut:#b9aaa4;--acc:#d63c43;--accink:#ff9a96;--r:14px;--rail:72px}
 *{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
-html,body{height:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Atkinson Hyperlegible",system-ui,sans-serif;overflow:hidden}
-button,input,select{font:inherit;color:inherit}
-button{cursor:pointer;background:var(--soft);border:1px solid var(--line);border-radius:8px;min-height:40px;padding:0 12px}
-button[aria-pressed=true],button[aria-selected=true]{background:var(--redbg);border-color:var(--redbg);color:#fff}
-:focus-visible{outline:3px solid #ffb400;outline-offset:1px}
-input[type=range]{accent-color:var(--redbg);width:100%;height:32px;margin:0}
-#app{height:100%;display:grid;grid-template:minmax(0,1fr) auto/300px minmax(0,1fr) 350px;grid-template-areas:"l v r" "l t r"}
-#left{grid-area:l;border-right:1px solid var(--line);display:flex;flex-direction:column}
-#right{grid-area:r;border-left:1px solid var(--line);overflow:auto;padding:18px 18px 28px}
-#view{grid-area:v;position:relative;background:#120d0c;overflow:hidden;color:#f3ebe8}
-#time{grid-area:t;background:#0c0908;color:#f3ebe8;padding:8px 12px 10px}
-#tabs{display:none}
-header{padding:16px 16px 10px}h1{font-size:23px;line-height:1.1;margin:0 0 10px}
-#q{width:100%;height:44px;border:1px solid var(--line);border-radius:8px;background:var(--soft);padding:0 12px}
-#list{overflow:auto;padding:0 8px 20px;flex:1}
-details{border-top:1px solid var(--line)}summary{cursor:pointer;padding:10px 8px;font-weight:700;display:flex;align-items:center;gap:8px;list-style:none}summary::-webkit-details-marker{display:none}
-summary::before{content:"";width:8px;height:8px;border:solid var(--mut);border-width:0 2px 2px 0;transform:rotate(-45deg);flex:none}details[open]>summary::before{transform:rotate(45deg)}
-summary span{flex:1}
-.it{display:flex;align-items:center}.it>button{flex:1;text-align:left;background:none;border:0;min-height:38px;padding:4px 8px 4px 4px;line-height:1.25;border-radius:6px;font-size:15px}.it>button:hover{background:var(--soft)}
-.it.on>button{background:var(--redbg);color:#fff}
-.sw{appearance:none;flex:none;width:20px;height:20px;margin:9px 8px;border:2px solid var(--c,var(--mut));border-radius:5px;cursor:pointer;background:none}.sw:checked{background:var(--c,var(--mut));box-shadow:inset 0 0 0 3px var(--bg)}
+html,body{height:100%}body{margin:0;background:#0b0807;color:var(--ink);font:15px/1.5 "Atkinson Hyperlegible",system-ui,sans-serif;overflow:hidden}
+button,input,select{font:inherit;color:inherit}button{cursor:pointer;background:none;border:0;border-radius:10px;min-height:44px;padding:0 12px}
+button:hover{background:var(--hov)}:focus-visible{outline:2px solid #ffc04d;outline-offset:1px}
+svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;display:block}
+input[type=range]{accent-color:var(--acc);width:100%;height:28px;margin:0;cursor:pointer}
+#view{position:fixed;inset:0;overflow:hidden}
 #cv{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab;display:block}#cv:active{cursor:grabbing}
-#lab{position:absolute;inset:0;pointer-events:none;overflow:hidden}
-#lab{transition:opacity .2s}#lab b{position:absolute;left:0;top:0;font-size:13px;line-height:20px;font-weight:400;padding:0 4px;color:#f3ebe8d0;white-space:nowrap;text-shadow:0 0 3px #000,0 0 6px #000}
-#lab b.s{color:#fff;font-weight:700}
-#tip{position:absolute;left:0;top:0;pointer-events:none;font-size:13px;line-height:1;padding:6px 8px;border-radius:5px;background:#120d0cd9;color:#fff;white-space:nowrap}
-#app.full{grid-template:minmax(0,1fr) auto/minmax(0,1fr)!important;grid-template-areas:"v" "t"!important}#app.full #left,#app.full #right,#app.full #tabs,#app.full #ecg,#app.full .sc{display:none}
-#ang{position:absolute;left:14px;top:60px;font-size:13px;color:#d8c9c4b0;pointer-events:none}
-#top{position:absolute;left:12px;right:12px;top:10px;display:flex;gap:8px}
-#top select{height:44px;flex:1;max-width:330px;background:#2a201e;color:#fff;border:1px solid #5b4943;border-radius:8px;padding:0 10px}
-#view button{background:#2a201ed9;color:#fff;border-color:#5b4943}#view button[aria-pressed=true]{background:#b3202a;border-color:#b3202a}
-#proj{position:absolute;right:12px;top:62px;display:grid;grid-template-columns:1fr 1fr;gap:5px}#proj button{min-height:32px;padding:0 4px;font-size:13px;width:44px;background:#2a201e80;border-color:transparent;color:#f3ebe8c0}#proj button:hover{background:#2a201e;color:#fff}
-#ctl input[type=range]{height:26px}#ctl{position:absolute;left:12px;right:12px;bottom:10px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px 18px;background:#120d0cd0;border:1px solid #40352f;border-radius:10px;padding:8px 14px}
-#ctl label{font-size:14px;display:block}#ctl .r{display:flex;justify-content:space-between;align-items:center;gap:6px}#ctl select{background:#2a201e;border:1px solid #5b4943;border-radius:6px;color:#fff;height:28px;max-width:120px}
-#wait{position:absolute;inset:0;display:grid;place-content:center;text-align:center;background:#120d0c;padding:20px;gap:10px}#wait i{display:block;height:6px;width:min(280px,70vw);background:#40352f;border-radius:3px;overflow:hidden}#wait i::before{content:"";display:block;height:100%;width:var(--w,5%);background:#e0474c}
-#time .bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap}#time button,#time select{background:#2a201e;color:#fff;border:1px solid #5b4943;border-radius:8px;min-height:40px;padding:0 12px}#time button[aria-pressed=true]{background:#b3202a;border-color:#b3202a}
-#phase{flex:1 1 220px;font-size:15px}#ecg{display:block;width:100%;height:150px;margin-top:6px;touch-action:none;cursor:ew-resize}
-#scale{height:8px;width:90px;border-radius:4px;background:linear-gradient(90deg,#f22,#fd0 25%,#2c4 45%,#0cd 62%,#24f 80%,#a2e)}.sc{display:flex;gap:6px;align-items:center;font-size:13px}
-#right h2{font-size:26px;line-height:1.1;margin:0 0 4px}#right h3{font-size:15px;margin:18px 0 2px;color:var(--red)}#right p{margin:0 0 4px}
-.sub{color:var(--mut);font-size:14px}.w{background:var(--warn);padding:10px 12px;border-radius:8px;margin-top:16px}.w h3{margin:0 0 2px!important;color:inherit!important}
-dl{display:grid;grid-template-columns:1fr auto;gap:0 12px;margin:4px 0}dt,dd{margin:0;padding:6px 0;border-bottom:1px solid var(--line)}dd{font-weight:700;text-align:right;max-width:190px}
-.act{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}a{color:var(--red)}#right ul{margin:4px 0;padding-left:18px;font-size:14px}
-@media(max-width:1080px){#app{grid-template:minmax(0,1fr) auto auto 230px/minmax(0,1fr);grid-template-areas:"v" "t" "b" "p"}#tabs{grid-area:b;display:flex;gap:6px;padding:6px 10px;border-block:1px solid var(--line)}#tabs button{flex:1}
-#left,#right{grid-area:p;border:0}#app:not(.p-l) #left,#app:not(.p-r) #right{display:none}#left header{padding:8px 12px}#left h1{display:none}#ecg{height:96px}}
-@media(max-width:560px){#proj{left:12px;top:60px;grid-template-columns:repeat(8,minmax(0,1fr));gap:3px}#proj button{min-height:34px;width:auto;padding:0;font-size:13px}#ang{top:auto;bottom:74px}#top button{padding:0 10px}#ctl{gap:0 10px;padding:4px 10px}#ctl label{font-size:13px}#ctl select{max-width:64px}#app{grid-template-rows:minmax(0,1fr) auto auto 190px}#phase{font-size:13px;flex-basis:100%;order:9}#time{padding:6px 10px}.sc{display:none}#ecg{height:84px}#time button,#time select{padding:0 9px}}
-@media(max-width:1080px) and (min-width:720px) and (orientation:landscape){#app{grid-template:auto minmax(0,1fr) auto/minmax(0,1fr) 290px;grid-template-areas:"v b" "v p" "t p"}#left,#right{border-left:1px solid var(--line)}}
-@media(max-width:1080px) and (max-height:640px){#proj{grid-template-columns:repeat(4,46px);top:60px}#proj button{width:46px;min-height:34px}#ecg{height:64px}}
+.sur{position:absolute;background:var(--sur);border:1px solid var(--line);border-radius:var(--r)}
+/* barra strumenti */
+#rail{left:12px;top:50%;transform:translateY(-50%);width:var(--rail);display:flex;flex-direction:column;gap:2px;padding:6px}
+#rail button{display:grid;justify-items:center;align-content:center;gap:4px;min-height:58px;padding:4px 0;font-size:12px;line-height:1;color:var(--mut)}
+#rail button:hover{color:var(--ink)}#rail button[aria-expanded=true],#rail button[aria-pressed=true]{background:#ffffff1c;color:#fff}
+/* pannelli */
+.pan{left:calc(var(--rail) + 24px);top:50%;transform:translateY(-50%);width:304px;max-height:calc(100% - 32px);display:flex;flex-direction:column;overflow:hidden}
+.ph{display:flex;align-items:center;justify-content:space-between;padding:8px 6px 4px 16px;flex:none}.ph h2{font-size:17px;margin:0;line-height:1.2}.x{width:44px;padding:0;display:grid;place-items:center;color:var(--mut)}
+.pb{overflow:auto;padding:0 8px 12px;overscroll-behavior:contain}
+.gt{font-size:13px;color:var(--mut);margin:12px 8px 2px}
+.vs{display:block;width:100%;text-align:left;padding:0 10px}.vs[aria-current=true]{background:#ffffff1c;font-weight:700}
+.row{display:grid;grid-template-columns:1fr auto;gap:2px 12px;align-items:center;padding:9px 8px;border-radius:10px;cursor:pointer}.row:hover{background:var(--hov)}.row small{grid-column:1;color:var(--mut);font-size:13px;line-height:1.35}
+.sw{appearance:none;width:40px;height:24px;border-radius:12px;background:#ffffff2e;margin:0;position:relative;cursor:pointer;flex:none;transition:background .15s}.sw::after{content:"";position:absolute;left:3px;top:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:transform .15s}.sw:checked{background:var(--acc)}.sw:checked::after{transform:translateX(16px)}.sw:indeterminate{background:#8a4a48}.sw:indeterminate::after{transform:translateX(8px)}.sw:disabled{opacity:.4}
+.sl{padding:8px}.sl label{display:flex;justify-content:space-between;font-size:14px}.sl output{color:var(--mut)}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px 8px}.seg button{border:1px solid var(--line);min-height:40px;padding:0 6px;font-size:14px}.seg button[aria-checked=true]{background:#ffffff24;border-color:#ffffff70;font-weight:700}
+.wide{border:1px solid var(--line);margin:8px;width:calc(100% - 16px)}
+#q{width:calc(100% - 16px);margin:4px 8px 6px;height:44px;border:1px solid var(--line);border-radius:10px;background:#ffffff0d;padding:0 12px}#q::placeholder{color:var(--mut)}
+details{border-top:1px solid var(--line)}summary{cursor:pointer;padding:6px 8px;min-height:44px;display:flex;align-items:center;gap:10px;list-style:none;font-weight:700}summary::-webkit-details-marker{display:none}
+summary::before{content:"";width:7px;height:7px;border:solid var(--mut);border-width:0 2px 2px 0;transform:rotate(-45deg);flex:none}details[open]>summary::before{transform:rotate(45deg)}summary span{flex:1}
+.it{display:flex;align-items:center;padding-right:8px}.it>button{flex:1;text-align:left;line-height:1.25;padding:6px 8px 6px 25px}.it.on>button{color:var(--accink);font-weight:700}
+/* scheda */
+#card{right:12px;top:12px;width:348px;max-height:calc(100% - 132px);display:flex;flex-direction:column;overflow:hidden}
+#right{overflow:auto;padding:0 18px 18px;overscroll-behavior:contain}#card .ph{padding:10px 6px 0 18px;align-items:start}#card h2{font-size:22px;padding-top:7px}
+#right h3{font-size:14px;margin:16px 0 2px;color:var(--accink)}#right p{margin:0 0 4px}.sub{color:var(--mut);font-size:13.5px}.w{background:#4a3513;padding:10px 12px;border-radius:10px;margin-top:16px}#right .w h3{margin:0 0 2px;color:#ffd58a}
+dl{display:grid;grid-template-columns:1fr auto;gap:0 12px;margin:4px 0}dt,dd{margin:0;padding:6px 0;border-bottom:1px solid var(--line)}dd{font-weight:700;text-align:right;max-width:170px}
+.act{display:flex;gap:6px;margin-top:10px}.act button{border:1px solid var(--line);flex:1;padding:0 6px;font-size:14px}a{color:var(--accink)}#right ul{margin:4px 0;padding-left:18px;font-size:13.5px}#right details summary{font-weight:400;color:var(--mut);padding:6px 0}#right details{margin-top:14px}
+/* orientamento */
+#ori{right:12px;bottom:12px;display:flex;align-items:center;gap:8px;min-height:44px;font-size:14px;color:var(--mut)}#ori:hover{background:#2a2220}
+#proj{right:12px;bottom:64px;display:grid;grid-template-columns:repeat(4,52px);gap:2px;padding:6px}#proj button{padding:0;font-size:14px}
+/* battito */
+#dock{left:50%;bottom:12px;transform:translateX(-50%);width:min(560px,calc(100% - 420px));padding:6px 8px}
+#dock .bar{display:grid;grid-template-columns:44px 1fr auto auto;gap:8px;align-items:center}#play{width:44px;height:44px;padding:0;display:grid;place-items:center;background:var(--acc);border-radius:50%}#play:hover{background:#e24d54}#play svg{fill:currentColor;stroke:none}
+#phase{font-size:13px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.2}#pos{height:20px}
+#spd{height:44px;background:#1c1615;border:1px solid var(--line);border-radius:10px;padding:0 6px}#trk{border:1px solid var(--line);padding:0 10px;display:flex;align-items:center;gap:6px;font-size:14px}#trk[aria-expanded=true]{background:#ffffff1c}
+#tr{padding:4px 4px 8px}#ecg{display:block;width:100%;height:150px;touch-action:none;cursor:ew-resize}#tr .o{display:flex;flex-wrap:wrap;gap:4px 18px;align-items:center;font-size:14px}#tr .o label{display:flex;align-items:center;gap:8px;min-height:40px;cursor:pointer}
+#sc{display:flex;gap:6px;align-items:center;font-size:12.5px;color:var(--mut)}#sc i{height:6px;width:80px;border-radius:3px;background:linear-gradient(90deg,#f22,#fd0 25%,#2c4 45%,#0cd 62%,#24f 80%,#a2e)}
+/* nomi */
+#lab{position:absolute;inset:0;pointer-events:none;overflow:hidden;transition:opacity .2s}#lab b{position:absolute;left:0;top:0;font-size:13px;line-height:20px;font-weight:400;padding:0 4px;color:#f3ebe8d0;white-space:nowrap;text-shadow:0 0 3px #000,0 0 6px #000}#lab b.s{color:#fff;font-weight:700}
+#tip{position:absolute;left:0;top:0;pointer-events:none;font-size:13px;line-height:1;padding:7px 9px;border-radius:8px;background:#120d0ce6;white-space:nowrap}
+#hint{position:absolute;left:50%;top:18px;transform:translateX(-50%);font-size:14px;color:var(--mut);pointer-events:none;transition:opacity .5s;text-align:center;width:max-content;max-width:calc(100% - 24px)}
+#wait{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;background:#0b0807;padding:20px;gap:12px;z-index:9}#wait i{display:block;height:4px;width:min(260px,70vw);background:#ffffff1f;border-radius:2px;overflow:hidden}#wait i::before{content:"";display:block;height:100%;width:var(--w,5%);background:var(--acc)}
+@media(max-width:1000px) and (min-width:721px){#dock{left:calc(var(--rail) + 24px);transform:none;width:calc(100% - var(--rail) - 230px)}#card{width:310px}.pan{width:280px}#trk span{display:none}}
+@media(max-height:520px) and (min-width:721px){#rail button{min-height:46px;font-size:11px;gap:2px}#rail{gap:0;padding:4px}#ecg{height:96px}}
+@media(max-width:720px){#rail{left:0;right:0;top:auto;bottom:0;transform:none;width:auto;flex-direction:row;border-width:1px 0 0;border-radius:0;padding:4px 6px calc(4px + env(safe-area-inset-bottom))}#rail button{flex:1;min-height:52px}
+#dock{left:8px;right:8px;bottom:calc(70px + env(safe-area-inset-bottom));transform:none;width:auto}#trk span{display:none}#ecg{height:110px}
+.pan,#card{left:0;right:0;top:auto;bottom:calc(61px + env(safe-area-inset-bottom));transform:none;width:auto;max-height:46%;border-width:1px 0 0;border-radius:var(--r) var(--r) 0 0;background:#1c1615}
+body.sheet #dock{display:none}#ori{top:8px;right:8px;bottom:auto}#proj{top:58px;right:8px;bottom:auto}#hint{top:62px}.act{margin-top:6px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style></head><body>
-<div id="app" class="p-r">
-<section id="left" aria-label="Strutture"><header><h1>Atlante EP del cuore</h1><input id="q" type="search" placeholder="Cerca: istmo, His, frenico…" aria-label="Cerca una struttura"></header><div id="list"></div></section>
-<section id="view" aria-label="Visore 3D"><canvas id="cv"></canvas><div id="lab"></div><div id="tip" hidden></div>
-<div id="top"><select id="scena" aria-label="Scena"></select><button id="names" aria-pressed="false">Nomi</button><button id="reg" aria-pressed="false">Regola</button><button id="full" aria-pressed="false">Intero</button></div><div id="ang"></div><div id="proj"></div>
-<div id="ctl" hidden><div><label for="exp">Esplodi</label><input id="exp" type="range" min="0" max="100" value="0"></div><div><label for="opa">Opacità pareti</label><input id="opa" type="range" min="5" max="100" value="30"></div><div><div class="r"><label for="cut">Sezione</label><select id="axis" aria-label="Piano di sezione"><option value="">No</option><option value="z">Frontale</option><option value="x">Sagittale</option><option value="y">Trasversa</option><option value="q">4 camere</option></select></div><input id="cut" type="range" min="-60" max="60" value="0"></div><button id="real" aria-pressed="true">Colori realistici</button></div>
-<div id="wait"><div id="wt">Carico il cuore…</div><i></i></div></section>
-<section id="time" aria-label="Battito"><div class="bar"><button id="play" aria-pressed="false">Avvia battito</button><select id="spd" aria-label="Velocità"><option value="1">1:1</option><option value="2">1/2</option><option value="4">1/4</option><option value="10" selected>1/10</option><option value="25">1/25</option></select><button id="onda" aria-pressed="false">Onda</button><button id="lat" aria-pressed="false">Mappa LAT</button><div class="sc"><span>precoce</span><div id="scale"></div><span>tardivo</span></div><div id="phase" aria-live="off"></div></div><canvas id="ecg" aria-label="ECG ed elettrogrammi: trascina per spostarti nel battito"></canvas></section>
-<nav id="tabs" role="tablist"><button data-p="r" role="tab" aria-selected="true">Scheda</button><button data-p="l" role="tab" aria-selected="false">Strutture</button></nav>
-<section id="right" aria-label="Scheda"></section>
-</div>
+<main id="view" aria-label="Visore 3D del cuore"><canvas id="cv"></canvas><div id="lab" aria-hidden="true"></div><div id="tip" hidden></div><div id="hint">Trascina per ruotare. Tocca una struttura per la scheda.</div>
+<nav id="rail" class="sur" aria-label="Strumenti">
+<button data-p="viste" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M12 20s-7.5-4.6-7.5-10.2A4.2 4.2 0 0 1 12 7.3a4.2 4.2 0 0 1 7.5 2.5C19.500 15.400 12 20 12 20z"/></svg>Viste</button>
+<button data-p="strati" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M12 3.500 3.500 8 12 12.500 20.500 8zM3.500 12 12 16.500 20.500 12M3.500 16 12 20.500 20.500 16"/></svg>Strati</button>
+<button data-p="taglio" aria-expanded="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.500"/><path d="M12 3.500v17M12 7.500h6.500M12 12h8.500M12 16.500h6.500"/></svg>Taglio</button>
+<button data-p="cerca" aria-expanded="false"><svg viewBox="0 0 24 24"><circle cx="10.500" cy="10.500" r="6"/><path d="m15 15 5.500 5.500"/></svg>Strutture</button>
+<button id="names" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 4.500h7.500L20 13l-7 7-8.500-8.500z"/><circle cx="8.500" cy="8.500" r="1"/></svg>Nomi</button></nav>
+<section id="p-viste" class="sur pan" aria-label="Viste" hidden><div class="ph"><h2>Viste</h2><button class="x" aria-label="Chiudi"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div><div class="pb" id="scene"></div></section>
+<section id="p-strati" class="sur pan" aria-label="Strati" hidden><div class="ph"><h2>Strati</h2><button class="x" aria-label="Chiudi"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div><div class="pb"><p class="gt">Parete, dall'esterno all'interno</p><div id="ly"></div>
+<div class="sl"><label for="sep">Separa gli strati</label><input id="sep" type="range" min="0" max="100" value="0"></div><p class="gt">Altri tessuti</p><div id="ly2"></div><p class="gt" style="padding-bottom:4px">Il modello ha una parete unica: i confini sono ricostruiti e le lamine di endocardio ed epicardio sono più spesse del reale, per renderle visibili.</p></div></section>
+<section id="p-taglio" class="sur pan" aria-label="Taglio e trasparenza" hidden><div class="ph"><h2>Taglio</h2><button class="x" aria-label="Chiudi"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div><div class="pb"><div class="seg" id="axs" role="radiogroup" aria-label="Piano di taglio"></div><div class="sl"><label for="cut">Profondità</label><input id="cut" type="range" min="-60" max="60" value="0"></div><button class="wide" id="inv">Inverti lato</button>
+<div class="sl"><label for="opa">Opacità delle pareti <output id="opo"></output></label><input id="opa" type="range" min="5" max="100" value="100"></div><div class="sl"><label for="exp">Allontana le camere</label><input id="exp" type="range" min="0" max="100" value="0"></div><label class="row"><span>Colori realistici</span><input class="sw" type="checkbox" id="real" checked></label></div></section>
+<section id="p-cerca" class="sur pan" aria-label="Strutture" hidden><div class="ph"><h2>Strutture</h2><button class="x" aria-label="Chiudi"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div><input id="q" type="search" placeholder="Cerca: istmo, His, frenico…" aria-label="Cerca una struttura"><div class="pb" id="list"></div><button class="wide" id="reset" style="flex:none">Ripristina la vista</button></section>
+<section id="card" class="sur" aria-label="Scheda" hidden><div class="ph"><h2 id="ct"></h2><button class="x" aria-label="Chiudi scheda"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div><div id="right"></div></section>
+<button id="ori" class="sur" aria-expanded="false" aria-controls="proj" title="Proiezioni"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.500"/><path d="m15.500 8.500-2 5-5 2 2-5z"/></svg><span id="ang"></span></button><div id="proj" class="sur" hidden></div>
+<section id="dock" class="sur" aria-label="Battito"><div id="tr" hidden><canvas id="ecg" aria-label="ECG ed elettrogrammi: trascina per spostarti nel battito"></canvas><div class="o"><label><input class="sw" type="checkbox" id="onda">Onda elettrica</label><label><input class="sw" type="checkbox" id="lat">Mappa LAT</label><div id="sc" hidden>precoce<i></i>tardivo</div></div></div>
+<div class="bar"><button id="play" aria-label="Avvia battito"></button><div><div id="phase"></div><input id="pos" type="range" min="0" max="800" value="0" aria-label="Momento del battito"></div><select id="spd" aria-label="Velocità"><option value="1">1×</option><option value="2">1/2</option><option value="4">1/4</option><option value="10">1/10</option><option value="25">1/25</option></select><button id="trk" aria-expanded="false" aria-controls="tr" aria-label="Tracciati"><svg viewBox="0 0 24 24"><path d="M3 12.500h4l2-6 4 12 2.500-6H21"/></svg><span>Tracciati</span></button></div></section>
+<div id="wait"><div id="wt">Carico il cuore…</div><i></i></div></main>
 <script>var CUORE={parti:[]}</script>
 <script src="contenuti.js"></script>
 <script src="app.js"></script>

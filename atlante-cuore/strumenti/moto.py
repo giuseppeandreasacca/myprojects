@@ -86,7 +86,7 @@ def albero(roots,passo,k0,cap,lift,minr,forz=()): # cammini di minimo costo che 
         while x>=0: cnt[x]+=1;x=par[x]
     fine={};res=[]
     for q in cam:
-        q=np.array(q);r=np.clip(k0*np.maximum(cnt[q],1)**.42,minr,cap);base=SV[q]+SN[q]*np.maximum(r*.45,lift)[:,None]
+        q=np.array(q);r=np.clip(k0*np.maximum(cnt[q],1)**.42,minr,cap);base=SV[q]+SN[q]*(r*.45+lift)[:,None]
         if q[0] in fine: p0=fine[q[0]];g_=fine[('g',q[0])];r0=r[1]
         else: j=ir[q[0]];p0=rp[j];g_=int(rk[j]);r0=min(r[1],rr[j]*.8)
         base[0]=p0;p=liscia(base);t=len(p);r=nd.gaussian_filter1d(np.interp(np.linspace(0,1,t),np.linspace(0,1,len(r)),np.r_[r0,r[1:]]),2,mode='nearest');r=r*np.clip((np.arange(t)[::-1]+2)/8,.35,1)
@@ -98,9 +98,9 @@ lvv=T(ext('heart_left_ventricle')[0]);sinistro=lambda p:lvv.query(p)[0]<1
 A_=['left_anterior_descending_artery','right_coronary_artery','diagonal_branch_of_left_anterior_descending_artery','diagonal_branch_of_anterior_descending_branch_of_left_coronary_artery','left_marginal_branch','right_marginal_artery','right_posterior_descending_artery']
 nome=['RLAD','RRCA','RCX','RLAD','RCX','RRCA','RPDA']
 FZ=[(3,1,[55,-12,34]),(0,.42,[48,-30,46]),(0,.62,[40,-38,49]),(4,1,[59,-14,14]),(2,.55,[56,-20,-4]),(2,1,[44,-36,2]),(1,.12,[-6,14,26]),(1,.35,[-10,-14,46]),(5,1,[8,-34,50]),(6,.25,[24,-38,-8]),(6,.5,[36,-42,12])]
-for g_,p,r in albero(A_,lambda p:8 if sinistro(p) else 11,.29,1.05,.12,.2,FZ): RAMI.setdefault(nome[g_],[]).append((p,r))
+for g_,p,r in albero(A_,lambda p:8 if sinistro(p) else 11,.29,1.05,.5,.2,FZ): RAMI.setdefault(nome[g_],[]).append((p,r))
 Vv=['great_cardiac_vein','middle_cardiac_vein','small_cardiac_vein','anterior_cardiac_vein','coronary_sinus'];c_=np.array(P['coronary_sinus'][0]);t_=T(c_);cc=np.array([c_[j].mean(0) for j in t_.query_ball_point(c_,5)]);RAD['coronary_sinus']=(cc,np.full(len(cc),2.),None)
-for g_,p,r in albero(Vv,lambda p:11 if sinistro(p) else 15,.33,1.15,.1,.22): RAMI.setdefault('VLV',[]).append((p,r))
+for g_,p,r in albero(Vv,lambda p:11 if sinistro(p) else 15,.33,1.15,.5,.22): RAMI.setdefault('VLV',[]).append((p,r))
 # tronco comune, perforanti settali, arterie del nodo del seno e del nodo AV
 lm=np.array([[-7.5,33.6,-11.5],[-5,34.3,-13.2],bif,[1.5,31.5,-15.5]]);RAMI['LM']=[(liscia(lm,1,.8),np.full(max(5,int(np.linalg.norm(np.diff(lm,axis=0),axis=1).sum()/.8)),2.0))]
 cl,rl,dl=RAD['left_anterior_descending_artery'];cp_=RAD['right_posterior_descending_artery'][0];sv=np.array(P['interventricular_septum'][0]);ts=T(sv);RAMI['SETT']=[]
@@ -132,10 +132,11 @@ layer=ex&(dW<2.6*np.exp(-(dC/8)**2)*(1+.35*noise)+.3)&(dC<16)
 fat=fill|layer
 # scopre le coronarie: niente grasso sopra il vaso
 i=nd.distance_transform_edt(~gC,return_indices=True)[1];dWv=dW[tuple(i)]
-fat&=~((dC<1.6)&(dW>dWv-1.2))
+
 dR,i=nd.distance_transform_edt(~gR,return_indices=True);fat&=~((dR<1.3)&(dW>dW[tuple(i)]+.4))
 fat&=~blk
 f=nd.gaussian_filter(fat.astype(float),1.35)+.03*fine*(nd.gaussian_filter(fat.astype(float),1.5)>.2)
+cz=np.maximum(dC-2.6,nd.gaussian_filter(dWv,1.5)-.8-dW);f=np.minimum(f,.42+.3*nd.gaussian_filter(cz,1.3)) # solco liscio attorno ai vasi
 l,k=nd.label(f>.42);s=np.bincount(l.ravel());s[0]=0;keep=np.isin(l,np.where(s>300)[0]);f=np.where(keep|(f<=.42),f,0)
 v,t,_,_=marching_cubes(f,.42);v=v*h+lo;m=trimesh.Trimesh(v,t);trimesh.smoothing.filter_taubin(m,iterations=12)
 v,t=fs.simplify(np.array(m.vertices,np.float32),np.array(m.faces),target_count=26000)
@@ -154,11 +155,22 @@ for k in CAM[:4]:
     for _ in range(4):
         s=x.copy();c=np.ones(len(v));np.add.at(s,G[:,0],x[G[:,1]]);np.add.at(s,G[:,1],x[G[:,0]]);np.add.at(c,G[:,0],1);np.add.at(c,G[:,1],1);x=s/c
     FL[k]=b((x*255).round().astype(np.uint8));print(k,'interno %.2f'%(x>.5).mean())
+# cavità: serve a distinguere l'endocardio dalle facce di contatto fra pareti
+dP=dist(gA|gV|gS);cav=np.zeros(n,bool);l_,_=nd.label((dP>1.0)&~nd.binary_dilation(out,iterations=3)&~nd.binary_dilation(blk,iterations=2))
+for p in CV: cav|=l_==l_[tuple(np.round((np.array(p)-lo)/h).astype(int))]
+assert cav.sum()*h**3<3e5,'cavità aperte verso l\'esterno'
+dK=dist(cav);dB=dist(blk);EN={}
+for k in CAM:
+    v,t_=P[k];N=np.array(trimesh.Trimesh(v,t_,process=False).vertex_normals);i=tuple(np.clip(np.round((v+N*1.5-lo)/h).astype(int),0,n-1).T);x=(dK[i]<2.2)|((dB[i]<3.5)&(np.frombuffer(base64.b64decode(FL[k]),np.uint8)>127) if k in FL else False);G=trimesh.Trimesh(v,t_,process=False).edges_unique;x=x*1.
+    for _ in range(6): # bordo regolare
+        s=x.copy();c=np.ones(len(v));np.add.at(s,G[:,0],x[G[:,1]]);np.add.at(s,G[:,1],x[G[:,0]]);np.add.at(c,G[:,0],1);np.add.at(c,G[:,1],1);x=s/c
+    x=x>.5;EN[k]=b(x.astype(np.uint8));print(k,'endocardio %.2f'%x.mean())
+print('cavità mL',cav.sum()/1000)
 VE={}
 for k in CAM[:4]:
     v=P[k][0];i=tuple(np.clip(np.round((v-lo)/h).astype(int),0,n-1).T);a=np.exp(-(np.maximum(dC[i]-2,0)/8.5)**2);g_=np.exp(-(np.maximum(np.maximum(dA[i],dV[i])-3,0)/8)**2);r_=np.exp(-(dR[i]/3.5)**2)*.62;VE[k]=b((np.maximum(np.maximum(a,g_),r_)*255).round().astype(np.uint8))
 Rn=lambda a,q=2:np.round(np.asarray(a),q).ravel().tolist()
-open('../dati-moto.js','a').write('\nCUORE.interno='+json.dumps(FL)+';\nCUORE.velo='+json.dumps(VE)+';\nCUORE.sost='+json.dumps(SOST)+';\nCUORE.rami='+json.dumps({k:[[Rn(p),Rn(r)] for p,r in v] for k,v in RAMI.items()},separators=(',',':'))+';')
+open('../dati-moto.js','a').write('\nCUORE.interno='+json.dumps(FL)+';\nCUORE.cavo='+json.dumps(EN)+';\nCUORE.velo='+json.dumps(VE)+';\nCUORE.sost='+json.dumps(SOST)+';\nCUORE.rami='+json.dumps({k:[[Rn(p),Rn(r)] for p,r in v] for k,v in RAMI.items()},separators=(',',':'))+';')
 # lembi: per ogni vertice lo spostamento verso la posizione chiusa (dC) e aperta (dO); l'anulus resta fermo
 aa=P['ascending_aorta'][0].mean(0)-P['aortic_valve'][0].mean(0);LM={}
 for k,ax,tre in [('mitral_valve',[.47,-.39,.79],0),('tricuspid_valve',[.77,-.12,.63],1),('aortic_valve',aa,2),('pulmonary_valve',[-.22,.6,-.75],2)]:
