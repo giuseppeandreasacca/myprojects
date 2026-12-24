@@ -27,7 +27,22 @@ CUORE.fonti = {
   IV13: ['Kataria et al., Fascicolo posteriore nella TV idiopatica sinistra, Heart Rhythm 2013', '10.1016/j.hrthm.2013.01.001'],
   CL18: ['Phlips et al., Protocollo CLOSE, Europace 2018', '10.1093/europace/eux376'],
   AF24: ['Tzeis et al., Consensus EHRA/HRS/APHRS/LAHRS sull\'ablazione della FA, Europace 2024', '10.1093/europace/euae043'],
-  VA19: ['Cronin et al., Consensus HRS/EHRA/APHRS/LAHRS sulle aritmie ventricolari, Europace 2019', '10.1093/europace/euz132']
+  VA19: ['Cronin et al., Consensus HRS/EHRA/APHRS/LAHRS sulle aritmie ventricolari, Europace 2019', '10.1093/europace/euz132'],
+  ST09: ['Surawicz et al., Raccomandazioni AHA/ACCF/HRS sui disturbi di conduzione intraventricolare, J Am Coll Cardiol 2009', '10.1016/j.jacc.2008.12.013'],
+  ND00: ['Ndrepepa et al., ECG di superficie e sequenza endocardica nel flutter tipico, Z Kardiol 2000', '10.1007/s003920070225'],
+  ME08: ['Medi e Kalman, Localizzare il circuito del flutter dall\'ECG, Europace 2008', '10.1093/europace/eun106'],
+  DT09: ['Di Toro et al., aVL nella diagnosi di AVNRT, Europace 2009', '10.1093/europace/eup130'],
+  KJ13: ['Katritsis e Josephson, Classificazione della AVNRT, Europace 2013', '10.1093/europace/eut100'],
+  RO08: ['Rostock et al., Onda P retrograda e sede della via occulta, J Interv Card Electrophysiol 2008', '10.1007/s10840-008-9253-y'],
+  HA08: ['Haghjoo et al., Vie accessorie postero-settali manifeste, PACE 2008', '10.1111/j.1540-8159.2007.00933.x'],
+  BA20: ['Baek et al., Algoritmo ECG per la sede della via accessoria, Heart Rhythm 2020', '10.1016/j.hrthm.2020.07.016'],
+  SK04: ['Sternick et al., ECG nella tachicardia con fibra di Mahaim, Heart Rhythm 2004', '10.1016/j.hrthm.2004.06.007'],
+  EN19: ['Enriquez et al., ECG e sede di origine delle aritmie ventricolari idiopatiche, Heart Rhythm 2019', '10.1016/j.hrthm.2019.04.002'],
+  ZH22: ['Zhao et al., Efflusso destro o cuspide aortica: ampiezze ECG in 259 pazienti, Front Physiol 2022', '10.3389/fphys.2022.1002926'],
+  HE23: ['Hanson ed Enriquez, ECG delle aritmie del LV summit, Card Electrophysiol Clin 2023', '10.1016/j.ccep.2022.04.004'],
+  MI17: ['Michowitz et al., TV fascicolare posteriore o aberranza, Circ Arrhythm Electrophysiol 2017', '10.1161/CIRCEP.117.005074'],
+  VB10: ['Vallès et al., ECG della TV epicardica nella cardiomiopatia non ischemica, Circ Arrhythm Electrophysiol 2010', '10.1161/CIRCEP.109.859942'],
+  BL12: ['Bayés de Luna et al., Criteri ECG del pattern di Brugada, J Electrocardiol 2012', '10.1016/j.jelectrocard.2012.06.004']
 };
 CUORE.gruppi = [['cond', 'Sistema di conduzione'], ['ep', 'Reperi elettrofisiologici'], ['cam', 'Camere e setto'], ['val', 'Valvole e papillari'], ['ven', 'Vene'], ['art', 'Arterie'], ['vic', 'Strutture a rischio'], ['tes', 'Rivestimento']];
 CUORE.schede = {
