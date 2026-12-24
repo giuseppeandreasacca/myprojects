@@ -1,0 +1,4 @@
+atlante-cuore/strumenti/m/
+*.pkl
+atlante-cuore/strumenti/raw*.json
+__pycache__/
