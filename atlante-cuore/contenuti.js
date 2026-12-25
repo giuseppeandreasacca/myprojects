@@ -1,6 +1,8 @@
 // Schede dell'atlante. d = anatomia, e = elettrofisiologia, c = in mappa CARTO, w = attenzione,
 // m = misure [etichetta, valore], s = fonti, x = 1 se il reperto è schematico (non segmentato dalle immagini).
 CUORE.fonti = {
+  JT01: ['Lipscomb et al., Tachicardia giunzionale durante ablazione della via lenta, Heart 2001', '10.1136/heart.85.1.44'],
+  KE06: ['Katritsis et al., Attivazione atriale retrograda nella AVNRT tipica, Heart Rhythm 2006', '10.1016/j.hrthm.2006.05.029'],
   SV20: ['Brugada J et al., Linee guida ESC sulle tachicardie sopraventricolari, Eur Heart J 2020', '10.1093/eurheartj/ehz467'],
   VT22: ['Zeppenfeld et al., Linee guida ESC sulle aritmie ventricolari, Eur Heart J 2022', '10.1093/eurheartj/ehac262'],
   PM21: ['Glikson et al., Linee guida ESC su stimolazione e resincronizzazione, Eur Heart J 2021', '10.1093/eurheartj/ehab364'],

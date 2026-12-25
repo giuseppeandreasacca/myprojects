@@ -23,6 +23,10 @@ Non è un dispositivo medico e non va usato per decisioni sul paziente.
 ## Rigenerare i dati
 Con `numpy scipy scikit-image pillow trimesh fast_simplification networkx`: mettere `VH_M_Heart.glb` e `VH_M_Blood_Vasculature.glb` (repository `hubmapconsortium/ccf-releases`, `v1.3/models`) in `strumenti/m/`, poi da `strumenti/` eseguire `python3 prepm.py && python3 build.py && python3 moto.py && python3 texture.py`.
 
+Dopo `moto.py`, `node lembi-leggi.js > raw.json && python3 lembi.py raw.json` corregge riposo, chiusura e apertura delle quattro valvole perché i lembi restino nella cavità (scrive `dati-lembi.js` e stampa quanti punti toccano il muscolo, prima e dopo).
+
+All'avvio `app.js` (funzione `chiudi`) toglie i frammenti staccati, chiude i bordi aperti di vasi, papillari e anuli e dà spessore all'aorta.
+
 Strati della parete: il modello ha una parete unica. Endocardio ed epicardio sono lamine ricavate in `app.js` dalle due facce della parete (classificate da `strumenti/moto.py`), più spesse del reale.
 
 ## Verifica e dati privati

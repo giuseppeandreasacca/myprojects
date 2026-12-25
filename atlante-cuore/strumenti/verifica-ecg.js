@@ -41,6 +41,8 @@ const { chromium } = require('playwright');
     out.push(['--', 'durata costruzione', Object.keys(AR).map(k => { const t = performance.now(); seg(k); return [Math.round(performance.now() - t), k]; }).sort((a, b) => b[0] - a[0]).slice(0, 3).join(' ')]);
     for (const k in AR) { const [e, S] = seg(k); for (const c in S) if (S[c].some(v => !isFinite(v))) ko(k + ' valori non finiti ' + c, 0, ''); }
     { const [e, S] = seg('AVN1'), v = e.V[2][0]; ko('AVNRT tipica: falsa r\' in V1 visibile', Math.max(...S.V1.slice(v + 70, v + 120)) > .06, Math.max(...S.V1.slice(v + 70, v + 120)).toFixed(3)); }
+    { const [e] = seg('AVN1'), v = e.V[2][0], d = Math.min(...e.A.map(x => x[0] - v).filter(x => x > -100 && x < 200).map(Math.abs)); ko('AVNRT tipica: A e V simultanei (VA settale <70 ms)', d < 70, d); }
+    for (const k of ['GIA', 'GIB']) { const [e] = seg(k), n = e.V.filter(v => !e.A.some(a => a[0] > v[0] - 300 && a[0] < v[0] + 70)).length; ko(k + ': V senza A', n === (k === 'GIA' ? 0 : 3), n); }
     { const [e] = seg('FAP'), rr = e.V.slice(1).map((v, i) => v[0] - e.V[i][0]); ko('FA preeccitata: RR minimo ≤250, irregolare', Math.min(...rr) <= 250 && Math.max(...rr) - Math.min(...rr) > 150, Math.min(...rr) + '–' + Math.max(...rr)); }
     // foglio di tutte le 12 derivazioni
     const K = Object.keys(AR), DO = ['I', 'II', 'III', 'aVR', 'aVL', 'aVF', 'V1', 'V2', 'V3', 'V4', 'V5', 'V6'], cw = 300, chh = 330, nc = 6, cv = document.createElement('canvas'); cv.width = cw * nc; cv.height = chh * Math.ceil(K.length / nc); const x = cv.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, cv.width, cv.height);
