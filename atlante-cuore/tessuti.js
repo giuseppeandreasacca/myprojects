@@ -26,7 +26,7 @@ const gradT = (k, s0, s1) => { const M = 1024, c = document.createElement('canva
   for (let y = 0; y < M; y++) { const u = w(y - 1) * M, v = w(y + 1) * M, o = y * M; for (let i = 0; i < M; i++) { const l = w(i - 1), r = w(i + 1), q = (o + i) * 4; for (let ch = 0; ch < 2; ch++) { const e = (a, b) => d[(a + b) * 4 + ch], sc = (ch ? s1 : s0) * M / 8; G[q + ch * 2] = hf(((e(o, r) - e(o, l)) * 2 + e(u, r) - e(u, l) + e(v, r) - e(v, l)) * sc); G[q + ch * 2 + 1] = hf(((e(v, i) - e(u, i)) * 2 + e(v, l) - e(u, l) + e(v, r) - e(u, r)) * sc); } } }
   return rep(new T3.DataTexture(G, M, M, T3.RGBAFormat, T3.HalfFloatType)); };
 const MAP = { tE: { value: colT('E') }, tF: { value: colT('F') }, tD: { value: colT('D') }, tW: { value: colT('W') }, g1: { value: gradT('H1', CUORE.tex.s[0], CUORE.tex.s[1]) }, g2: { value: gradT('H2', CUORE.tex.s[2], CUORE.tex.s[3]) } }; delete CUORE.tex;
-const U = { uTx: { value: TX[0] }, uTg: { value: TX[1] }, uVs: { value: 0 }, uAs: { value: 0 }, uReal: { value: 1 }, uGlow: { value: 1 }, uSep: { value: 0 }, uEpi: { value: 1 }, uEndo: { value: 1 }, ...MAP, uPl: { value: new T3.Vector4(0, 0, -1, 0) }, uVP: { value: new T3.Matrix4() } };
+const U = { uTx: { value: TX[0] }, uTg: { value: TX[1] }, uVs: { value: 0 }, uAs: { value: 0 }, uReal: { value: 1 }, uGlow: { value: 1 }, uFat: { value: 1 }, uEpi: { value: 1 }, uEndo: { value: 1 }, ...MAP, uPl: { value: new T3.Vector4(0, 0, -1, 0) }, uVP: { value: new T3.Matrix4() } };
 
 // ---- luci: sala buia con pannelli diffusi, per i riflessi bagnati
 const room = new T3.Scene(), box = (x, y, z, w, h, i, c = 0xffffff) => { const m = new T3.Mesh(new T3.PlaneGeometry(w, h), new T3.MeshBasicMaterial({ color: new T3.Color(c).multiplyScalar(i), side: 2 })); m.position.set(x, y, z); m.lookAt(0, 0, 0); room.add(m); };
@@ -48,7 +48,7 @@ const ss = (a, b, x) => { x = Math.max(0, Math.min(1, (x - a) / (b - a))); retur
 const beatJS = (v, uV = U.uVs.value, uA = U.uAs.value) => { // stesso campo, per le etichette
   const p = [v.x, v.y, v.z], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], q = p.map((x, i) => x - B[i]), h = dot(q, D); let e = q.map((x, i) => x - h * D[i]); const r = Math.max(Math.hypot(...e), 1e-3), s = h / LEN, ax = 11 * uV * (s < 0 ? Math.exp(-s * s / .14) : 1 - ss(0, 1.05, s)), w = ss(-.14, .22, s) * (1 - .45 * ss(.75, 1.15, s)), x = Math.min(r / 20, 1), d = 6.6 * x * (2 - x) - 3.3 * ss(20, 34, r) + 4.6 * ss(34, 60, r), m = (r - d * w * uV) / r, a = uV * w * (.24 * s - .08), c = Math.cos(a), n = Math.sin(a); e = e.map(y => y * m);
   const X = [D[1] * e[2] - D[2] * e[1], D[2] * e[0] - D[0] * e[2], D[0] * e[1] - D[1] * e[0]], k = 1 - ss(-.05, .3, s), at = c0 => { const g = p.map((y, i) => y - c0[i]), f = -Math.exp(-dot(g, g) / 1100) * k * (.2 * uA - .05 * uV); return g.map(y => y * f); }, f1 = at(RA), f2 = at(LA); const o = p.map((_, i) => B[i] + D[i] * (h + ax) + e[i] * c + X[i] * n + f1[i] + f2[i]); return v.set(...o); };
-const vert = (s, extra = '', sp) => { s.uniforms.uSep = U.uSep; s.uniforms.uSc = { value: new T3.Vector4(...(sp || [0, 0, 0, 0])) }; s.uniforms.uVs = U.uVs; s.uniforms.uAs = U.uAs; s.vertexShader = extra + 'uniform float uSep;uniform vec4 uSc;\n' + MOVE + s.vertexShader.replace('#include <beginnormal_vertex>', `vec3 objectNormal=normal;{vec3 t1=normalize(abs(normal.y)<.9?cross(normal,vec3(0.,1.,0.)):cross(normal,vec3(1.,0.,0.))),t2=cross(normal,t1),pp=position+(position-uSc.xyz)*uSc.w*uSep,b0=beat(pp);objectNormal=normalize(cross(beat(pp+t1*.5)-b0,beat(pp+t2*.5)-b0));}`).replace('#include <begin_vertex>', 'vec3 transformed=beat(position+(position-uSc.xyz)*uSc.w*uSep);' + (extra ? '\nMOREV' : '')); };
+const vert = (s, extra = '') => { s.uniforms.uVs = U.uVs; s.uniforms.uAs = U.uAs; s.vertexShader = extra + MOVE + s.vertexShader.replace('#include <beginnormal_vertex>', `vec3 objectNormal=normal;{vec3 t1=normalize(abs(normal.y)<.9?cross(normal,vec3(0.,1.,0.)):cross(normal,vec3(1.,0.,0.))),t2=cross(normal,t1),pp=position,b0=beat(pp);objectNormal=normalize(cross(beat(pp+t1*.5)-b0,beat(pp+t2*.5)-b0));}`).replace('#include <begin_vertex>', 'vec3 transformed=beat(position);' + (extra ? '\nMOREV' : '')); };
 
 // ---- tessuti. tipo: 0 ventricolo 1 atrio 2 aorta 3 arteria polmonare 4 vena 5 coronaria 6 vena cardiaca 7 valvola 8 grasso 9 papillare 10 vena polmonare
 const LATF = 'vec3 lat(float x){vec3 a=vec3(1.,.04,.04),b=vec3(1.,.72,0.),c=vec3(.04,.6,.09),d=vec3(0.,.6,.8),e=vec3(.03,.08,1.),f=vec3(.42,.03,.8);return x<.25?mix(a,b,x*4.):x<.45?mix(b,c,(x-.25)*5.):x<.62?mix(c,d,(x-.45)/.17):x<.8?mix(d,e,(x-.62)/.18):mix(e,f,(x-.8)*5.);}\n';
@@ -59,7 +59,7 @@ void triG(vec3 p,vec3 n,float k,out vec3 A,out vec3 B){vec3 w=pow(abs(n),vec3(4.
 vec3 str(vec3 p){const vec3 D=vec3(${D});return p-D*dot(p,D)*.6;}
 float fib(vec3 p,float ang,float kx,float ky){vec3 q=p-vec3(${B});float h=dot(q,vec3(${D}));vec3 e=q-h*vec3(${D});vec3 ux=normalize(cross(vec3(${D}),vec3(0.,1.,0.))),uy=cross(vec3(${D}),ux);float t=atan(dot(e,uy),dot(e,ux))/6.28318;vec2 a=vec2(t*kx+h*ang,h*ky-t*2.);vec2 b=vec2(fract(t+.5)*kx+h*ang,h*ky-fract(t+.5)*2.);vec2 dx=dFdx(a),dy=dFdy(a),ex=dFdx(b),ey=dFdy(b);if(dot(ex,ex)<dot(dx,dx))dx=ex;if(dot(ey,ey)<dot(dy,dy))dy=ey;return textureGrad(uTx,a,dx*1.7,dy*1.7).a;}
 #define K .0182
-uniform float uEpi,uEndo;uniform sampler2D tE,tF,tD,tW,g1,g2;varying float vF;
+uniform float uEpi,uEndo,uFat;uniform sampler2D tE,tF,tD,tW,g1,g2;varying float vF;
 vec3 wei(vec3 n){vec3 w=pow(abs(n),vec3(5.));return w/(w.x+w.y+w.z);}
 vec3 triT(sampler2D s,vec3 p,vec3 w,float k){p*=k;return texture2D(s,p.zy).rgb*w.x+texture2D(s,p.xz+.37).rgb*w.y+texture2D(s,p.xy+.71).rgb*w.z;}
 vec3 triH(sampler2D s,vec3 p,vec3 w,float k,float ch){p*=k;vec4 a=texture2D(s,p.zy)*w.x,b=texture2D(s,p.xz+.37)*w.y,c=texture2D(s,p.xy+.71)*w.z;vec2 A=ch<.5?a.xy:a.zw,B=ch<.5?b.xy:b.zw,Q=ch<.5?c.xy:c.zw;return k*(vec3(0.,A.y,A.x)+vec3(B.x,0.,B.y)+vec3(Q.x,Q.y,0.));}
@@ -67,7 +67,7 @@ const vec3 AY=vec3(${D});
 void base(out vec3 X,out vec3 Z){X=normalize(cross(AY,vec3(0.,1.,0.)));Z=cross(X,AY);}
 vec3 bump(vec3 n,vec3 p,float h){vec3 sx=dFdx(p),sy=dFdy(p),r1=cross(sy,n),r2=cross(n,sx);float d=dot(sx,r1);vec3 g=sign(d)*(dFdx(h)*r1+dFdy(h)*r2);return normalize(abs(d)*n-g);}
 `;
-const VELO = 'vec3 ft=triT(tF,vP,wn,K);float fm=smoothstep(.40,.72,vF+(ft.g-.42)*.55+(t1.r-.5)*.8)*ep*(opacity<.98?.3:1.);col=mix(col,ft*.95,fm*.94);gg=mix(gg,triH(g1,vP,wn,K,1.)*.2,fm);ro=mix(ro,.4,fm);';
+const VELO = 'vec3 ft=triT(tF,vP,wn,K);float fm=smoothstep(.40,.72,vF*uFat+(ft.g-.42)*.55+(t1.r-.5)*.8)*ep*(opacity<.98?.3:1.);col=mix(col,ft*.95,fm*.94);gg=mix(gg,triH(g1,vP,wn,K,1.)*.2,fm);ro=mix(ro,.4,fm);';
 const FIBRE = 'vec3 bx,bz;base(bx,bz);vec3 q=vec3(dot(vP,bx),dot(vP,AY),dot(vP,bz)),nq=wei(vec3(dot(n0,bx),dot(n0,AY),dot(n0,bz)));q.y+=.38*(q.x+q.z);vec3 mu=triT(tE,q,nq,K),gm=triH(g1,q,nq,K,0.);gm.xz+=.38*gm.y;gm=bx*gm.x+AY*gm.y+bz*gm.z;';
 const LOOK = [ // vec3 col, vec3 gg (pendenza del rilievo), float ro
 `float ep=1.-smoothstep(.35,.6,vI);${FIBRE}col=mu*(.62+.5*t1.r);gg=gm*.12;
@@ -90,11 +90,11 @@ LOOK[11] = LOOK[0]; LOOK[12] = LOOK[1]; LOOK[0] = FUSO('1.35', LOOK[11]); LOOK[1
 const CAP = [`triT(tE,X,wei(uPl.xyz),K)*C3(.72,.6,.58)*(.75+.5*c1.r)`, `triT(tE,X,wei(uPl.xyz),K)*C3(.9,.78,.74)*(.8+.4*c1.r)`, `C3(.90,.76,.66)`, `C3(.86,.72,.68)`, `C3(.6,.42,.5)`, `C3(.8,.5,.42)`, `C3(.45,.3,.45)`, `C3(.93,.82,.70)`, `triT(tF,X,wei(uPl.xyz),K)*1.05`, `triT(tE,X,wei(uPl.xyz),K)*1.3`, `C3(.78,.52,.48)`, `mix(C3(.90,.74,.42),C3(.95,.84,.78),vI)`, `mix(C3(.90,.74,.42),C3(.95,.84,.78),vI)`], THICK = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
 const RIC = new WeakMap(); // ricetta di ogni materiale: serve a farne una copia con un altro piano di taglio
 function tissue(m, k, o) { RIC.set(m, [k, o]); // o: r0,r1 finestra LAT se il tessuto si attiva; pect; cut
-  const cap = () => m.userData.cut && THICK.includes(k); m.customProgramCacheKey = () => 'tes' + k + (o.wave ? 'w' : '') + (cap() ? 'c' : '') + (o.solid ? 's' : '');
-  m.onBeforeCompile = s => { vert(s, `${o.wave ? 'attribute float aT;varying float vT;' : ''}attribute float aI,aF;varying vec3 vP,vN0,vW;varying float vI,vF;\n`, o.sep); s.vertexShader = s.vertexShader.replace('MOREV', `vP=position;vN0=normal;vI=aI;vF=aF;vW=(modelMatrix*vec4(transformed,1.)).xyz;${o.wave ? 'vT=aT;' : ''}`);
+  const cap = () => m.userData.cut && THICK.includes(k); m.customProgramCacheKey = () => 'tes' + k + (o.wave ? 'w' : '') + (cap() ? 'c' : '') + (o.solid ? 's' : '') + (o.corde ? 'o' : '');
+  m.onBeforeCompile = s => { vert(s, `${o.wave ? 'attribute float aT;varying float vT;' : ''}attribute float aI,aF;varying vec3 vP,vN0,vW;varying float vI,vF;${o.corde ? 'attribute vec4 aCo;varying vec4 vCo;' : ''}\n`); s.vertexShader = s.vertexShader.replace('MOREV', `vP=position;vN0=normal;vI=aI;vF=aF;vW=(modelMatrix*vec4(transformed,1.)).xyz;${o.wave ? 'vT=aT;' : ''}${o.corde ? 'vCo=vec4((modelMatrix*vec4(aCo.xyz,1.)).xyz,aCo.w);' : ''}`);
     Object.assign(s.uniforms, U, o.u, { uR: o.uR || { value: new T3.Vector2(0, 1) }, uPect: { value: o.pect ? 1 : 0 } });
-    let f = `uniform float uT,uLat,uRun,uAll,uPect;uniform vec2 uR;${o.wave ? 'varying float vT;' : ''}\n` + FR + LATF + s.fragmentShader;
-    f = f.replace('#include <color_fragment>', `vec3 gg=vec3(0.);float hh=0.,ro=.5;bool cap=false;vec3 X=vW;
+    let f = `uniform float uT,uLat,uRun,uAll,uPect;uniform vec2 uR;${o.corde ? 'varying vec4 vCo;' : ''}${o.wave ? 'varying float vT;' : ''}\n` + FR + LATF + s.fragmentShader;
+    f = f.replace('#include <color_fragment>', `${o.corde && cap() ? 'if(vCo.w>.5&&dot(uPl.xyz,vCo.xyz)+uPl.w<0.)discard;' : ''}vec3 gg=vec3(0.);float hh=0.,ro=.5;bool cap=false;vec3 X=vW;
 if(uReal>.5){vec3 n0=normalize(vN0),wn=wei(n0),col=vec3(1.);vec4 t1=tri(vP,n0,.013),t2=tri(vP,n0,.021);${LOOK[k]}
 ${cap() ? `if(!gl_FrontFacing){cap=true;vec3 ry=normalize(vW-cameraPosition);X=cameraPosition-ry*((dot(uPl.xyz,cameraPosition)+uPl.w)/dot(uPl.xyz,ry));vec4 c1=tri(X,uPl.xyz,.02);col=${CAP[k]};ro=.42;}` : ''}
 diffuseColor.rgb=col;if(cap)gg*=0.;if(!gl_FrontFacing)gg=-gg;}

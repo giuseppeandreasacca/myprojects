@@ -4,8 +4,8 @@ import json,base64,sys,numpy as np
 from scipy import ndimage as nd
 from scipy.spatial import cKDTree
 o=json.load(open(sys.argv[1]));D=lambda s,t:np.frombuffer(base64.b64decode(s),t)
-P={k:(D(a,'<i2').reshape(-1,3)/100.,D(b,'<u2').reshape(-1,3).astype(int)) for k,(a,b) in o['p'].items()}
-MURI=[k for k in P if 'valve' not in k and 'papill' not in k and 'aorta' not in k]
+P={k:(D(a,'<i2').reshape(-1,3)/100.,D(b,'<u2').reshape(-1,3).astype(int)) for k,(a,b,*_) in o['p'].items()}
+MURI=[k for k in P if 'ventric' in k or 'atrium' in k or k=='pulmonary_trunk']
 AX={'mitral_valve':[.47,-.39,.79],'tricuspid_valve':[.77,-.12,.63],'aortic_valve':P['ascending_aorta'][0].mean(0)-P['aortic_valve'][0].mean(0),'pulmonary_valve':[-.22,.6,-.75]}
 h=.4;GIOCO=.7
 def pieno(v,f,lo,n): # voxel interni: parità degli attraversamenti lungo z

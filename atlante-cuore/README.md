@@ -27,7 +27,9 @@ Dopo `moto.py`, `node lembi-leggi.js > raw.json && python3 lembi.py raw.json` co
 
 All'avvio `app.js` (funzione `chiudi`) toglie i frammenti staccati, chiude i bordi aperti di vasi, papillari e anuli e dà spessore all'aorta.
 
-Strati della parete: il modello ha una parete unica. Endocardio ed epicardio sono lamine ricavate in `app.js` dalle due facce della parete (classificate da `strumenti/moto.py`), più spesse del reale.
+Strati della parete: il modello ha una parete unica. `strumenti/griglia.py` ricostruisce il volume del sangue; `strumenti/strati.py` ne ricava un endocardio continuo (cuore destro e sinistro) e dalla superficie del cuore pieno un epicardio unico, con bocche nette agli sbocchi venosi (`node lembi-leggi.js > raw.json && python3 strati.py raw.json`, scrive `dati-strati.js`). Gli spessori sono maggiori del reale.
+
+Papillari e corde: nel modello di partenza i due papillari sinistri non toccano la parete e le corde mancano. `strumenti/papillari.py` fonde la base nella parete più vicina e aggiunge corde schematiche fino al margine libero dei lembi, mosse con la valvola (`node lembi-leggi.js dopo > raw.json && python3 papillari.py raw.json`, scrive `dati-papillari.js`). `strumenti/contatti.py` verifica che nessun pezzo resti sospeso (`node lembi-leggi.js dopo tutto > raw.json && python3 contatti.py raw.json`).
 
 ## Verifica e dati privati
 
