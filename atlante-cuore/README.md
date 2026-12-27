@@ -53,3 +53,5 @@ Sono regole pubblicate, non un modello addestrato. Le percentuali mostrate (WPW 
 - TV da cicatrice: parete dai piani di Kuchar ([10.1016/0735-1097(89)90232-5](https://doi.org/10.1016/0735-1097(89)90232-5)), livello da V3 e V4 come Andreu ([10.1016/j.hrthm.2018.06.013](https://doi.org/10.1016/j.hrthm.2018.06.013)). La combinazione non è stata convalidata. Con V1 negativa il livello è meno affidabile.
 - TV su cuore sano: stesso modello dei BEV.
 - III, aVR, aVL e aVF si calcolano da I e II. Non migliorano il modello dei BEV (AUC 0,95 con 8 e con 12 derivazioni), ma le regole per WPW e TV le leggono direttamente.
+
+Finestra di interesse: `finestra.js` calcola FROM e TO per i rientri atriali da ciclo, durata della P e distanza tra inizio P e A di referenza (metodo De Ponti, Europace 2007, oppure inizio alla fine della P, 2021). Controlli: `node strumenti/verifica-finestra.js`.
